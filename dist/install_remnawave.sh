@@ -1466,7 +1466,7 @@ wait_for_web_server() {
             return 1
         fi
         sleep 1
-        ((elapsed++))
+        elapsed=$((elapsed + 1))
     done
 
     show_success "$(t web_server_ready)"
@@ -4261,8 +4261,6 @@ caddy_hash_password() {
 
 write_caddy_snippets() {
     local auth_type="$1"
-    local cookie_attrs="Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=2592000"
-    local cookie="$PANEL_COOKIE_NAME=$PANEL_SECRET_KEY"
 
     cat <<'EOF'
 
@@ -4291,10 +4289,13 @@ write_caddy_snippets() {
 }
 EOF
 
-    # A node serves no panel
+    # A node serves no panel and has no panel secrets
     if [ -z "$auth_type" ]; then
         return 0
     fi
+
+    local cookie_attrs="Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=2592000"
+    local cookie="$PANEL_COOKIE_NAME=$PANEL_SECRET_KEY"
 
     cat <<EOF
 
@@ -4645,13 +4646,13 @@ wait_for_panel_certificates() {
         if [ "$with_selfsteal" = "true" ]; then
             domains+=("$SELF_STEAL_DOMAIN")
         fi
-        wait_for_caddy_certificates "$dir" "${domains[@]}"
+        wait_for_caddy_certificates "$dir" "${domains[@]}" || true
     else
         local clients=("panel" "subscription")
         if [ "$with_selfsteal" = "true" ]; then
             clients+=("selfsteal")
         fi
-        wait_for_angie_certificates "$dir" "${clients[@]}"
+        wait_for_angie_certificates "$dir" "${clients[@]}" || true
     fi
 }
 
