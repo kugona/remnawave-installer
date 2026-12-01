@@ -78,7 +78,8 @@ start_web_server() {
     fi
 }
 
-# Wait for the panel and subscription certificates, plus selfsteal for All-in-One
+# Wait for the panel and subscription certificates, plus selfsteal for All-in-One.
+# A timeout is only a warning: the web server keeps retrying and the install goes on.
 wait_for_panel_certificates() {
     local with_selfsteal="$1"
     local dir="$REMNAWAVE_DIR/$WEB_SERVER"
@@ -88,13 +89,13 @@ wait_for_panel_certificates() {
         if [ "$with_selfsteal" = "true" ]; then
             domains+=("$SELF_STEAL_DOMAIN")
         fi
-        wait_for_caddy_certificates "$dir" "${domains[@]}"
+        wait_for_caddy_certificates "$dir" "${domains[@]}" || true
     else
         local clients=("panel" "subscription")
         if [ "$with_selfsteal" = "true" ]; then
             clients+=("selfsteal")
         fi
-        wait_for_angie_certificates "$dir" "${clients[@]}"
+        wait_for_angie_certificates "$dir" "${clients[@]}" || true
     fi
 }
 

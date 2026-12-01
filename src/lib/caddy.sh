@@ -65,8 +65,6 @@ caddy_hash_password() {
 # credentials, so both types keep the session in a cookie.
 write_caddy_snippets() {
     local auth_type="$1"
-    local cookie_attrs="Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=2592000"
-    local cookie="$PANEL_COOKIE_NAME=$PANEL_SECRET_KEY"
 
     cat <<'EOF'
 
@@ -95,10 +93,13 @@ write_caddy_snippets() {
 }
 EOF
 
-    # A node serves no panel
+    # A node serves no panel and has no panel secrets
     if [ -z "$auth_type" ]; then
         return 0
     fi
+
+    local cookie_attrs="Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=2592000"
+    local cookie="$PANEL_COOKIE_NAME=$PANEL_SECRET_KEY"
 
     cat <<EOF
 

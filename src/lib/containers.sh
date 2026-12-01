@@ -40,7 +40,7 @@ wait_for_web_server() {
             return 1
         fi
         sleep 1
-        ((elapsed++))
+        elapsed=$((elapsed + 1))
     done
 
     show_success "$(t web_server_ready)"
