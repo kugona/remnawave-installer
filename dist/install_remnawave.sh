@@ -3879,8 +3879,8 @@ write_angie_panel_auth() {
     chmod 600 "$auth_file"
 
     if [ "$auth_type" = "full" ]; then
-        printf '%s:%s\n' "$ANGIE_AUTH_USER" \
-            "$(printf '%s\n' "$ANGIE_AUTH_PASSWORD" | openssl passwd -apr1 -stdin)" \
+        printf '%s:%s\n' "$BASIC_AUTH_USER" \
+            "$(printf '%s\n' "$BASIC_AUTH_PASSWORD" | openssl passwd -apr1 -stdin)" \
             >"$dir/snippets/.htpasswd"
         # Workers read this file on each request; it holds only a password hash
         chmod 644 "$dir/snippets/.htpasswd"
@@ -4019,6 +4019,14 @@ $(angie_http_listens "")
     include /etc/angie/snippets/errors.conf;
     include /etc/angie/snippets/redirect.conf;
 }
+EOF
+
+        # Clients reach a direct install only by domain, so unknown names are rejected.
+        # Behind Xray the selfsteal site is the default instead: REALITY passes a
+        # ClientHello without SNI to its target when serverNames does not require one,
+        # and a rejected handshake there would stand out from a regular website.
+        if [ "$mode" = "direct" ]; then
+            cat <<EOF
 
 server {
 $(angie_tls_listens "$mode" " default_server")
@@ -4026,13 +4034,19 @@ $(angie_tls_listens "$mode" " default_server")
     ssl_reject_handshake on;
 }
 EOF
+        fi
 
+        local listen_params
         for site in "$@"; do
             IFS=: read -r client domain snippet <<<"$site"
+            listen_params=""
+            if [ "$mode" = "xray" ] && [ "$client" = "selfsteal" ]; then
+                listen_params=" default_server"
+            fi
             cat <<EOF
 
 server {
-$(angie_tls_listens "$mode" "")
+$(angie_tls_listens "$mode" "$listen_params")
     http2 on;
     server_name $domain;
 
