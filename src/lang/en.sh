@@ -157,7 +157,7 @@ TRANSLATIONS_EN[removal_confirm_continue]="To continue, you need to DELETE previ
 TRANSLATIONS_EN[removal_complete_success]="Remnawave has been completely removed from your system. Press any key to continue..."
 TRANSLATIONS_EN[removal_previous_success]="Previous installation removed."
 TRANSLATIONS_EN[removal_no_installation]="No Remnawave installation detected on this system."
-TRANSLATIONS_EN[removal_keep_angie_data]="✓ Angie data (certificates) will be preserved."
+TRANSLATIONS_EN[removal_keep_web_server_data]="✓ Web server data (certificates) will be preserved."
 
 # Restart
 TRANSLATIONS_EN[restart_panel_dir_not_found]="Error: panel directory not found at /opt/remnawave!"
@@ -442,25 +442,31 @@ TRANSLATIONS_EN[selfsteal_installation_stopped]="Installation stopped"
 TRANSLATIONS_EN[selfsteal_domain_info]="• Domain:"
 TRANSLATIONS_EN[selfsteal_directory_info]="• Directory:"
 
+# Web server selection
+TRANSLATIONS_EN[web_server_title]="Select the web server:"
+TRANSLATIONS_EN[web_server_angie_desc]="Built-in ACME, error pages look like stock nginx"
+TRANSLATIONS_EN[web_server_caddy_desc]="Automatic HTTPS, default_sni points to the selfsteal domain"
+TRANSLATIONS_EN[caddy_hash_password_failed]="Failed to hash the Basic Auth password with Caddy"
+
 # Node VLESS transport
-TRANSLATIONS_EN[node_vless_mode_title]="Set up Angie for which VLESS transport?"
+TRANSLATIONS_EN[node_vless_mode_title]="Set up the web server for which VLESS transport?"
 TRANSLATIONS_EN[node_vless_mode_reality]="REALITY"
-TRANSLATIONS_EN[node_vless_mode_reality_desc]="Angie serves TLS on 127.0.0.1:9443 with its own certificate, Xray uses it as the REALITY target"
+TRANSLATIONS_EN[node_vless_mode_reality_desc]="The web server serves TLS on 127.0.0.1:9443 with its own certificate, Xray uses it as the REALITY target"
 TRANSLATIONS_EN[node_vless_mode_tls]="TLS"
-TRANSLATIONS_EN[node_vless_mode_tls_desc]="Xray serves TLS on port 443 with the certificate issued by Angie and falls back to Angie on 127.0.0.1:9443 over plain HTTP"
-TRANSLATIONS_EN[node_tls_certificate_missing]="Xray cannot start a TLS inbound without the certificate. Once Angie issues it, restart the node: cd /opt/remnanode && docker compose restart"
+TRANSLATIONS_EN[node_vless_mode_tls_desc]="Xray serves TLS on port 443 with the certificate issued by the web server and falls back to it on 127.0.0.1:9443 over plain HTTP"
+TRANSLATIONS_EN[node_tls_certificate_missing]="Xray cannot start a TLS inbound without the certificate. Once the web server issues it, restart the node: cd /opt/remnanode && docker compose restart"
 TRANSLATIONS_EN[node_tls_profile_title]="Inbound for the panel's config profile (VLESS TLS):"
 TRANSLATIONS_EN[node_tls_profile_hint]="Paths are inside the remnanode container, the certificate volume is already mounted. Add clients and flow in the panel as needed."
 TRANSLATIONS_EN[node_tls_profile_host]="Use security TLS and SNI in the panel host:"
 
-# Angie socket and certificates
-TRANSLATIONS_EN[waiting_for_angie]="Waiting for Angie to be ready..."
-TRANSLATIONS_EN[error_angie_timeout]="Timeout waiting for Angie. Angie may have failed to start."
-TRANSLATIONS_EN[angie_ready]="Angie is ready"
+# Web server and certificates
+TRANSLATIONS_EN[waiting_for_web_server]="Waiting for the web server to be ready..."
+TRANSLATIONS_EN[error_web_server_timeout]="Timeout waiting for the web server. It may have failed to start."
+TRANSLATIONS_EN[web_server_ready]="Web server is ready"
 TRANSLATIONS_EN[waiting_for_certificates]="Waiting for Let's Encrypt certificates..."
 TRANSLATIONS_EN[certificates_ready]="Certificates issued, renewal is automatic"
 TRANSLATIONS_EN[certificates_timeout]="Certificates not issued yet:"
-TRANSLATIONS_EN[certificates_timeout_hint]="Check DNS records and that port 80 is reachable. Angie retries every 15 minutes. Logs:"
+TRANSLATIONS_EN[certificates_timeout_hint]="Check DNS records and that port 80 is reachable. The web server keeps retrying on its own. Logs:"
 
 # WARP integration
 TRANSLATIONS_EN[warp_title]="WARP Integration Setup"

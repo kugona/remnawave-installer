@@ -484,13 +484,6 @@ setup_angie_all_in_one() {
     write_angie_docker_compose "$dir" "xray" "angie-remnawave"
 }
 
-start_angie() {
-    if ! start_container "$REMNAWAVE_DIR/angie" "Angie"; then
-        show_error "$(t services_installation_stopped)"
-        exit 1
-    fi
-}
-
 # Wait for the first issuance. Angie keeps retrying on its own, so a timeout (usually
 # DNS or port 80 not ready yet) is a warning rather than a reason to stop the install.
 wait_for_angie_certificates() {

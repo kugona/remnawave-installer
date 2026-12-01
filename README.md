@@ -4,7 +4,7 @@
 
 [Читать на русском](README.ru.md)
 
-Automated installer for [Remnawave Panel](https://docs.rw/) — VPN/proxy management system with Docker and Angie.
+Automated installer for [Remnawave Panel](https://docs.rw/) — VPN/proxy management system with Docker and your choice of Angie or Caddy.
 
 > [!CAUTION]
 > This script is provided as an **educational example**. It is not intended for production use without full understanding of Remnawave configurations. **USE AT YOUR OWN RISK!**
@@ -19,7 +19,8 @@ sudo bash -c "$(curl -sL https://raw.githubusercontent.com/kugona/remnawave-inst
 
 - **Installation modes**: Panel Only, Node Only, All-in-One
 - **Access protection**: Basic Auth (401) or a secret link (403), without login pages or decoy sites
-- **Auto-setup**: Docker, Angie with automatic Let's Encrypt certificates and renewal, UFW, PostgreSQL, Redis
+- **Web server**: Angie or Caddy, chosen when installing the panel, a node or All-in-One
+- **Auto-setup**: Docker, Angie or Caddy with automatic Let's Encrypt certificates and renewal, UFW, PostgreSQL, Redis
 - **Management**: Updates, restart, removal, credentials backup
 - **Tools**: WARP integration, BBR control, Rescue CLI, Logs viewer
 - **Emergency access**: Direct panel access on port 8443 (All-in-One)
@@ -46,6 +47,7 @@ sudo bash -c "$(curl -sL https://raw.githubusercontent.com/kugona/remnawave-inst
 --panel-branch=VERSION    # Panel version: main, dev, alpha, or X.Y.Z
 --installer-branch=BRANCH # Installer branch: main or dev
 --keep-angie-data         # Preserve certificates during reinstall
+--keep-caddy-data         # Same, alias
 ```
 
 The `main` mode installs [backend 3.4.3](https://github.com/remnawave/backend/releases/tag/3.4.3), [node 3.4.1](https://github.com/remnawave/node/releases/tag/3.4.1), and [subscription-page 8.0.0](https://github.com/remnawave/subscription-page/tree/8.0.0). The `.env` template comes from the same release as the panel image.

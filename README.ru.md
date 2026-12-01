@@ -4,7 +4,7 @@
 
 [Read in English](README.md)
 
-Автоматический установщик [Remnawave Panel](https://docs.rw/) — системы управления VPN/прокси с Docker и Angie.
+Автоматический установщик [Remnawave Panel](https://docs.rw/) — системы управления VPN/прокси с Docker и Angie или Caddy на выбор.
 
 > [!CAUTION]
 > Этот скрипт предоставляется как **образовательный пример**. Он не предназначен для использования в продакшене без полного понимания конфигураций Remnawave. **ИСПОЛЬЗУЙТЕ НА СВОЙ СТРАХ И РИСК!**
@@ -19,7 +19,8 @@ sudo bash -c "$(curl -sL https://raw.githubusercontent.com/kugona/remnawave-inst
 
 - **Режимы установки**: Только панель, Только нода, Всё-в-одном
 - **Защита доступа**: Basic Auth (401) или секретная ссылка (403), без страниц входа и сайтов-заглушек
-- **Автонастройка**: Docker, Angie с автоматическим получением и обновлением сертификатов Let's Encrypt, UFW, PostgreSQL, Redis
+- **Веб-сервер**: Angie или Caddy, выбирается при установке панели, ноды или Всё-в-одном
+- **Автонастройка**: Docker, Angie или Caddy с автоматическим получением и обновлением сертификатов Let's Encrypt, UFW, PostgreSQL, Redis
 - **Управление**: Обновления, перезапуск, удаление, бэкап учётных данных
 - **Инструменты**: WARP интеграция, BBR, Rescue CLI, просмотр логов
 - **Экстренный доступ**: Прямой доступ к панели на порту 8443 (Всё-в-одном)
@@ -46,6 +47,7 @@ sudo bash -c "$(curl -sL https://raw.githubusercontent.com/kugona/remnawave-inst
 --panel-branch=VERSION    # Версия панели: main, dev, alpha или X.Y.Z
 --installer-branch=BRANCH # Ветка установщика: main или dev
 --keep-angie-data         # Сохранить сертификаты при переустановке
+--keep-caddy-data         # То же самое, синоним
 ```
 
 В режиме `main` устанавливаются [backend 3.4.3](https://github.com/remnawave/backend/releases/tag/3.4.3), [node 3.4.1](https://github.com/remnawave/node/releases/tag/3.4.1) и [subscription-page 8.0.0](https://github.com/remnawave/subscription-page/tree/8.0.0). Шаблон `.env` берётся из того же релиза, что и образ панели.

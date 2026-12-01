@@ -2,7 +2,7 @@
 #                              REMNAWAVE NODE INSTALLATION (Node-Only)
 # ===================================================================================
 
-# Select which VLESS transport Angie is set up for
+# Select which VLESS transport the web server is set up for
 select_node_vless_mode() {
     echo -e "${BOLD_BLUE}$(t node_vless_mode_title)${NC}"
     echo
@@ -37,16 +37,16 @@ create_node_docker_compose() {
     local certificate="$1"
     local vless_mode="${2:-reality}"
 
-    # VLESS TLS: Xray reads the certificate Angie issues and renews. It reloads
-    # certificate files every hour, so renewals need no restart.
+    # VLESS TLS: Xray reads the certificate the web server issues and renews
     local acme_volume="" acme_volume_definition=""
     if [ "$vless_mode" = "tls" ]; then
-        acme_volume="            - $ANGIE_ACME_VOLUME:$ANGIE_ACME_DIR:ro"$'\n'
+        local cert_volume=$(node_tls_cert_volume)
+        acme_volume="            - $(node_tls_cert_mount)"$'\n'
         acme_volume_definition="
 volumes:
-    $ANGIE_ACME_VOLUME:
+    $cert_volume:
         external: true
-        name: $ANGIE_ACME_VOLUME"
+        name: $cert_volume"
     fi
 
     mkdir -p "$REMNANODE_DIR"
@@ -147,9 +147,8 @@ allow_ufw_node_port_from_panel_ip() {
 
 # Start node container and show results
 start_node_and_show_results() {
-    # Wait for Angie before starting Node
-    if ! wait_for_angie 30; then
-        show_error "$(t error_angie_timeout)"
+    # Wait for the web server before starting Node
+    if ! wait_for_web_server 30; then
         exit 1
     fi
 
@@ -165,7 +164,8 @@ start_node_and_show_results() {
 
 # Print the inbound to use in the panel's config profile for a VLESS TLS node
 show_node_tls_inbound() {
-    local cert_dir="$ANGIE_ACME_DIR/selfsteal"
+    local cert_file key_file
+    read -r cert_file key_file <<<"$(node_tls_cert_files "$SELF_STEAL_DOMAIN")"
 
     echo -e "${BOLD_GREEN}$(t node_tls_profile_title)${NC}"
     echo -e "${YELLOW}$(t node_tls_profile_hint)${NC}"
@@ -194,8 +194,8 @@ show_node_tls_inbound() {
       "alpn": ["h2", "http/1.1"],
       "certificates": [
         {
-          "certificateFile": "$cert_dir/certificate.pem",
-          "keyFile": "$cert_dir/private.key"
+          "certificateFile": "$cert_file",
+          "keyFile": "$key_file"
         }
       ]
     }
@@ -223,6 +223,8 @@ setup_node() {
 
     check_node_ports
 
+    select_web_server
+
     select_node_vless_mode
 
     collect_node_ssl_certificate
@@ -232,10 +234,10 @@ setup_node() {
 
     setup_node_log_rotation
 
-    # Setup and start Angie (in selfsteal.sh); it creates the certificate volume first
+    # Setup and start the web server (in selfsteal.sh); it creates the certificate volume first
     setup_selfsteal "$NODE_VLESS_MODE"
 
-    # Start node (waits for Angie)
+    # Start node (waits for the web server)
     start_node_and_show_results
 
     if [ "$NODE_VLESS_MODE" = "tls" ]; then
@@ -246,6 +248,7 @@ setup_node() {
     unset NODE_PORT
     unset SELF_STEAL_DOMAIN
     unset NODE_VLESS_MODE
+    unset WEB_SERVER
 
     echo -e "\n${BOLD_GREEN}$(t node_press_enter_return)${NC}"
     read -r

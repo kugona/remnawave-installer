@@ -51,10 +51,9 @@ EOF
     setup_node_log_rotation
 }
 
-# Start Node container (waits for Angie)
+# Start Node container (waits for the web server)
 start_node_all_in_one() {
-    if ! wait_for_angie 30; then
-        show_error "$(t error_angie_timeout)"
+    if ! wait_for_web_server 30; then
         exit 1
     fi
 

@@ -64,6 +64,8 @@ install_remnawave_all_in_one() {
         return 1
     fi
 
+    select_web_server
+
     generate_secrets_all_in_one $auth_type
 
     collect_telegram_config
@@ -82,12 +84,14 @@ install_remnawave_all_in_one() {
 
     create_makefile "$REMNAWAVE_DIR"
 
-    setup_angie_all_in_one $auth_type
+    if ! setup_web_server_all_in_one $auth_type; then
+        return 1
+    fi
 
     start_panel
 
-    start_angie
-    wait_for_angie_certificates "$REMNAWAVE_DIR/angie" "panel" "subscription" "selfsteal"
+    start_web_server
+    wait_for_panel_certificates true
 
     register_panel_user
     configure_vless_all_in_one

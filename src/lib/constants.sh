@@ -4,7 +4,8 @@
 LANG_CODE="${LANG_CODE:-en}"
 REMNAWAVE_BRANCH="${REMNAWAVE_BRANCH:-main}"
 INSTALLER_BRANCH="${INSTALLER_BRANCH:-main}"
-KEEP_ANGIE_DATA="${KEEP_ANGIE_DATA:-false}"
+# Keep the web server certificates on reinstall (KEEP_ANGIE_DATA is the older name)
+KEEP_WEB_SERVER_DATA="${KEEP_WEB_SERVER_DATA:-${KEEP_ANGIE_DATA:-false}}"
 
 while [[ $# -gt 0 ]]; do
     case $1 in
@@ -32,8 +33,8 @@ while [[ $# -gt 0 ]]; do
             INSTALLER_BRANCH="$2"
             shift 2
             ;;
-        --keep-angie-data)
-            KEEP_ANGIE_DATA="true"
+        --keep-angie-data|--keep-caddy-data)
+            KEEP_WEB_SERVER_DATA="true"
             shift
             ;;
         *)
@@ -122,6 +123,14 @@ ACME_DIRECTORY_URL="https://acme-v02.api.letsencrypt.org/directory"
 ANGIE_ACME_VOLUME="remnawave-angie-acme"
 ANGIE_ACME_DIR="/var/lib/angie/acme"
 SELFSTEAL_PORT="9443"
+
+CADDY_IMAGE="caddy:2.11.4"
+# Caddy keeps certificates in /data; the VLESS TLS node mounts the same volume read-only
+CADDY_DATA_VOLUME="remnawave-caddy-ssl-data"
+CADDY_CERT_DIR="/data/caddy/certificates/acme-v02.api.letsencrypt.org-directory"
+CADDY_NODE_DATA_DIR="/var/lib/caddy"
+# Loopback site that keeps the certificate Xray serves on a VLESS TLS node
+CADDY_CERT_PORT="9444"
 
 # Legacy directories (will be removed after refactoring)
 SELFSTEAL_DIR="/opt/remnanode/selfsteal"

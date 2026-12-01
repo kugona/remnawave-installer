@@ -4,11 +4,18 @@
 #                          EMERGENCY PANEL ACCESS (PORT 8443)
 # ===================================================================================
 
-PANEL_ACCESS_CONF="$REMNAWAVE_DIR/angie/conf.d/zz-emergency.conf"
+# Emergency server block of the installed web server
+get_panel_access_conf() {
+    if [ "$(detect_panel_web_server)" = "caddy" ]; then
+        echo "$REMNAWAVE_DIR/caddy/conf.d/emergency.caddy"
+    else
+        echo "$REMNAWAVE_DIR/angie/conf.d/zz-emergency.conf"
+    fi
+}
 
 # Check if panel is installed
 check_panel_for_access() {
-    if [ ! -f "$REMNAWAVE_DIR/angie/docker-compose.yml" ]; then
+    if [ ! -f "$REMNAWAVE_DIR/$(detect_panel_web_server)/docker-compose.yml" ]; then
         show_error "$(t panel_access_dir_not_found)"
         return 1
     fi
@@ -58,7 +65,8 @@ is_firewall_port_open() {
 
 # Get authentication type (cookie or full)
 get_auth_type() {
-    if [ -f "$REMNAWAVE_DIR/angie/snippets/.htpasswd" ]; then
+    if [ -f "$REMNAWAVE_DIR/angie/snippets/.htpasswd" ] ||
+        grep -q "basic_auth" "$REMNAWAVE_DIR/caddy/Caddyfile" 2>/dev/null; then
         echo "full"
     else
         echo "cookie"
@@ -93,14 +101,24 @@ get_panel_access_link() {
 
 # Check if the 8443 server block exists
 has_8443_section() {
-    [ -f "$PANEL_ACCESS_CONF" ]
+    [ -f "$(get_panel_access_conf)" ]
 }
 
 # Add the 8443 server block, reusing the certificate of the panel domain
 add_8443_section() {
     local panel_domain=$(get_panel_domain)
 
-    cat >"$PANEL_ACCESS_CONF" <<EOF
+    # Caddy picks up the issued certificate for the same domain on any port
+    if [ "$(detect_panel_web_server)" = "caddy" ]; then
+        cat >"$(get_panel_access_conf)" <<EOF
+https://$panel_domain:8443 {
+    import panel
+}
+EOF
+        return
+    fi
+
+    cat >"$(get_panel_access_conf)" <<EOF
 server {
     listen 8443 ssl default_server;
     server_name _;
@@ -123,12 +141,13 @@ EOF
 
 # Remove the 8443 server block
 remove_8443_section() {
-    rm -f "$PANEL_ACCESS_CONF"
+    rm -f "$(get_panel_access_conf)"
 }
 
-# Restart Angie container
-restart_angie() {
-    docker compose -f "$REMNAWAVE_DIR/angie/docker-compose.yml" restart angie >/dev/null 2>&1
+# Restart the web server container
+restart_web_server() {
+    local web_server=$(detect_panel_web_server)
+    docker compose -f "$REMNAWAVE_DIR/$web_server/docker-compose.yml" restart "$web_server" >/dev/null 2>&1
 }
 
 # Open panel access via port 8443
@@ -155,7 +174,7 @@ open_panel_access() {
         # Add 8443 server block if not exists
         if ! has_8443_section; then
             add_8443_section
-            restart_angie
+            restart_web_server
             sleep 2
         fi
 
@@ -195,7 +214,7 @@ close_panel_access() {
         # Remove 8443 server block if exists
         if has_8443_section; then
             remove_8443_section
-            restart_angie
+            restart_web_server
         fi
 
         # Close port in firewall

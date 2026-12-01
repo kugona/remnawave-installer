@@ -106,6 +106,23 @@ Client → Port 443 → Xray (local Remnawave Node)
 - Angie's built-in ACME module requests a separate Let's Encrypt certificate for each domain over HTTP-01 and renews it 30 days before expiry, no cron or restart needed
 - Port 80 must be reachable from the internet, also for renewals. Validation does not pass through Xray and does not need it to be running. Angie also listens on IPv6 if the host has it
 - Certificates are stored in the `remnawave-angie-acme` Docker volume; `--keep-angie-data` preserves it during reinstall
+
+## Caddy instead of Angie
+
+Caddy can be chosen during installation. The layout stays the same: Xray on 443, fallback to `127.0.0.1:9443`, ACME over port 80 only (TLS-ALPN disabled), panel protected by a cookie or Basic Auth with a session cookie, the selfsteal domain always answers 403.
+
+- Files are in `/opt/remnawave/caddy/` (`Caddyfile`, `conf.d/` for emergency access on 8443), or in `/opt/remnanode/selfsteal/` on a node
+- Certificates are stored in the `remnawave-caddy-ssl-data` Docker volume; for VLESS TLS it is mounted read-only into `remnanode` at `/var/lib/caddy`
+- For VLESS TLS Caddy keeps the certificate through a helper site on `127.0.0.1:9444`, while the fallback on `127.0.0.1:9443` accepts plain HTTP and h2c
+
+## ClientHello without SNI
+
+When `realitySettings` does not require an SNI, REALITY passes such a ClientHello to its `target`. Behind Xray it is therefore answered with the selfsteal certificate instead of being rejected:
+
+- Angie: the selfsteal site is the `default_server`, there is no `ssl_reject_handshake` block
+- Caddy: the global `default_sni` option points to the selfsteal domain
+
+In Panel Only mode the web server owns 443 itself and REALITY does not go through it, so connections without SNI are still rejected to keep the panel domain hidden.
 - Installations made with the Caddy-based version must be reinstalled: the Xray fallback target has changed
 
 ## Network Configuration

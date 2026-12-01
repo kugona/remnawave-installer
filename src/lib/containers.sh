@@ -27,23 +27,23 @@ get_node_dir() {
     fi
 }
 
-# Wait for Angie to accept the Xray fallback
-wait_for_angie() {
+# Wait for the web server to accept the Xray fallback
+wait_for_web_server() {
     local max_wait=${1:-30}
     local elapsed=0
 
-    show_info "$(t waiting_for_angie)" "$ORANGE"
+    show_info "$(t waiting_for_web_server) ($(web_server_title))" "$ORANGE"
 
     until (exec 3<>"/dev/tcp/127.0.0.1/$SELFSTEAL_PORT") 2>/dev/null; do
         if [ $elapsed -ge $max_wait ]; then
-            show_error "$(t error_angie_timeout)"
+            show_error "$(t error_web_server_timeout)"
             return 1
         fi
         sleep 1
         ((elapsed++))
     done
 
-    show_success "$(t angie_ready)"
+    show_success "$(t web_server_ready)"
     return 0
 }
 
@@ -55,16 +55,16 @@ remove_previous_installation() {
         # Show warning and request confirmation (keep as is)
         if [ "$from_menu" = true ]; then
             show_warning "$(t removal_installation_detected)"
-            if [ "$KEEP_ANGIE_DATA" = "true" ]; then
-                echo -e "${BOLD_GREEN}$(t removal_keep_angie_data)${NC}"
+            if [ "$KEEP_WEB_SERVER_DATA" = "true" ]; then
+                echo -e "${BOLD_GREEN}$(t removal_keep_web_server_data)${NC}"
             fi
             if ! prompt_yes_no "$(t removal_confirm_delete)" "$ORANGE"; then
                 return 1
             fi
         else
             show_warning "$(t removal_previous_detected)"
-            if [ "$KEEP_ANGIE_DATA" = "true" ]; then
-                echo -e "${BOLD_GREEN}$(t removal_keep_angie_data)${NC}"
+            if [ "$KEEP_WEB_SERVER_DATA" = "true" ]; then
+                echo -e "${BOLD_GREEN}$(t removal_keep_web_server_data)${NC}"
             fi
             if ! prompt_yes_no "$(t removal_confirm_continue)" "$ORANGE"; then
                 return 1
@@ -74,7 +74,7 @@ remove_previous_installation() {
         # Array of compose files to process
         local compose_configs=(
             "$REMNAWAVE_DIR/angie/docker-compose.yml"
-            "$REMNAWAVE_DIR/caddy/docker-compose.yml" # Caddy-based installs - for backward compatibility
+            "$REMNAWAVE_DIR/caddy/docker-compose.yml"
             "$LOCAL_REMNANODE_DIR/docker-compose.yml"
             "$SUBSCRIPTION_PAGE_DIR/docker-compose.yml"
             "$LEGACY_SUBSCRIPTION_PAGE_DIR/docker-compose.yml" # Old path - for backward compatibility
@@ -91,12 +91,12 @@ remove_previous_installation() {
                 local dir_path=$(dirname "$compose_file")
                 local compose_cmd="docker compose down"
                 
-                # Check if this is Angie and we should keep its certificates
-                if [[ "$dir_path" == "$REMNAWAVE_DIR/angie" || "$dir_path" == "$SELFSTEAL_DIR" ]] && [ "$KEEP_ANGIE_DATA" = "true" ]; then
-                    # Don't remove volumes for Angie
+                # Check if this is the web server and we should keep its certificates
+                if [[ "$dir_path" == "$REMNAWAVE_DIR/angie" || "$dir_path" == "$REMNAWAVE_DIR/caddy" || "$dir_path" == "$SELFSTEAL_DIR" ]] && [ "$KEEP_WEB_SERVER_DATA" = "true" ]; then
+                    # Don't remove volumes for the web server
                     compose_cmd="$compose_cmd --rmi local --remove-orphans"
                 else
-                    # Remove volumes for everything else (or for Angie if not keeping data)
+                    # Remove volumes for everything else (or for the web server if not keeping data)
                     compose_cmd="$compose_cmd -v --rmi local --remove-orphans"
                 fi
                 
