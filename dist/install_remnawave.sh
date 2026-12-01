@@ -7,7 +7,7 @@
 LANG_CODE="${LANG_CODE:-en}"
 REMNAWAVE_BRANCH="${REMNAWAVE_BRANCH:-main}"
 INSTALLER_BRANCH="${INSTALLER_BRANCH:-main}"
-KEEP_ANGIE_DATA="${KEEP_ANGIE_DATA:-false}"
+KEEP_WEB_SERVER_DATA="${KEEP_WEB_SERVER_DATA:-${KEEP_ANGIE_DATA:-false}}"
 
 while [[ $# -gt 0 ]]; do
     case $1 in
@@ -35,8 +35,8 @@ while [[ $# -gt 0 ]]; do
             INSTALLER_BRANCH="$2"
             shift 2
             ;;
-        --keep-angie-data)
-            KEEP_ANGIE_DATA="true"
+        --keep-angie-data|--keep-caddy-data)
+            KEEP_WEB_SERVER_DATA="true"
             shift
             ;;
         *)
@@ -113,6 +113,12 @@ ACME_DIRECTORY_URL="https://acme-v02.api.letsencrypt.org/directory"
 ANGIE_ACME_VOLUME="remnawave-angie-acme"
 ANGIE_ACME_DIR="/var/lib/angie/acme"
 SELFSTEAL_PORT="9443"
+
+CADDY_IMAGE="caddy:2.11.4"
+CADDY_DATA_VOLUME="remnawave-caddy-ssl-data"
+CADDY_CERT_DIR="/data/caddy/certificates/acme-v02.api.letsencrypt.org-directory"
+CADDY_NODE_DATA_DIR="/var/lib/caddy"
+CADDY_CERT_PORT="9444"
 
 SELFSTEAL_DIR="/opt/remnanode/selfsteal"
 LOCAL_REMNANODE_DIR="$REMNAWAVE_DIR/node"
@@ -279,7 +285,7 @@ TRANSLATIONS_EN[removal_confirm_continue]="To continue, you need to DELETE previ
 TRANSLATIONS_EN[removal_complete_success]="Remnawave has been completely removed from your system. Press any key to continue..."
 TRANSLATIONS_EN[removal_previous_success]="Previous installation removed."
 TRANSLATIONS_EN[removal_no_installation]="No Remnawave installation detected on this system."
-TRANSLATIONS_EN[removal_keep_angie_data]="✓ Angie data (certificates) will be preserved."
+TRANSLATIONS_EN[removal_keep_web_server_data]="✓ Web server data (certificates) will be preserved."
 
 TRANSLATIONS_EN[restart_panel_dir_not_found]="Error: panel directory not found at /opt/remnawave!"
 TRANSLATIONS_EN[restart_install_panel_first]="Please install Remnawave panel first."
@@ -544,23 +550,28 @@ TRANSLATIONS_EN[selfsteal_installation_stopped]="Installation stopped"
 TRANSLATIONS_EN[selfsteal_domain_info]="• Domain:"
 TRANSLATIONS_EN[selfsteal_directory_info]="• Directory:"
 
-TRANSLATIONS_EN[node_vless_mode_title]="Set up Angie for which VLESS transport?"
+TRANSLATIONS_EN[web_server_title]="Select the web server:"
+TRANSLATIONS_EN[web_server_angie_desc]="Built-in ACME, error pages look like stock nginx"
+TRANSLATIONS_EN[web_server_caddy_desc]="Automatic HTTPS, default_sni points to the selfsteal domain"
+TRANSLATIONS_EN[caddy_hash_password_failed]="Failed to hash the Basic Auth password with Caddy"
+
+TRANSLATIONS_EN[node_vless_mode_title]="Set up the web server for which VLESS transport?"
 TRANSLATIONS_EN[node_vless_mode_reality]="REALITY"
-TRANSLATIONS_EN[node_vless_mode_reality_desc]="Angie serves TLS on 127.0.0.1:9443 with its own certificate, Xray uses it as the REALITY target"
+TRANSLATIONS_EN[node_vless_mode_reality_desc]="The web server serves TLS on 127.0.0.1:9443 with its own certificate, Xray uses it as the REALITY target"
 TRANSLATIONS_EN[node_vless_mode_tls]="TLS"
-TRANSLATIONS_EN[node_vless_mode_tls_desc]="Xray serves TLS on port 443 with the certificate issued by Angie and falls back to Angie on 127.0.0.1:9443 over plain HTTP"
-TRANSLATIONS_EN[node_tls_certificate_missing]="Xray cannot start a TLS inbound without the certificate. Once Angie issues it, restart the node: cd /opt/remnanode && docker compose restart"
+TRANSLATIONS_EN[node_vless_mode_tls_desc]="Xray serves TLS on port 443 with the certificate issued by the web server and falls back to it on 127.0.0.1:9443 over plain HTTP"
+TRANSLATIONS_EN[node_tls_certificate_missing]="Xray cannot start a TLS inbound without the certificate. Once the web server issues it, restart the node: cd /opt/remnanode && docker compose restart"
 TRANSLATIONS_EN[node_tls_profile_title]="Inbound for the panel's config profile (VLESS TLS):"
 TRANSLATIONS_EN[node_tls_profile_hint]="Paths are inside the remnanode container, the certificate volume is already mounted. Add clients and flow in the panel as needed."
 TRANSLATIONS_EN[node_tls_profile_host]="Use security TLS and SNI in the panel host:"
 
-TRANSLATIONS_EN[waiting_for_angie]="Waiting for Angie to be ready..."
-TRANSLATIONS_EN[error_angie_timeout]="Timeout waiting for Angie. Angie may have failed to start."
-TRANSLATIONS_EN[angie_ready]="Angie is ready"
+TRANSLATIONS_EN[waiting_for_web_server]="Waiting for the web server to be ready..."
+TRANSLATIONS_EN[error_web_server_timeout]="Timeout waiting for the web server. It may have failed to start."
+TRANSLATIONS_EN[web_server_ready]="Web server is ready"
 TRANSLATIONS_EN[waiting_for_certificates]="Waiting for Let's Encrypt certificates..."
 TRANSLATIONS_EN[certificates_ready]="Certificates issued, renewal is automatic"
 TRANSLATIONS_EN[certificates_timeout]="Certificates not issued yet:"
-TRANSLATIONS_EN[certificates_timeout_hint]="Check DNS records and that port 80 is reachable. Angie retries every 15 minutes. Logs:"
+TRANSLATIONS_EN[certificates_timeout_hint]="Check DNS records and that port 80 is reachable. The web server keeps retrying on its own. Logs:"
 
 TRANSLATIONS_EN[warp_title]="WARP Integration Setup"
 TRANSLATIONS_EN[warp_checking_installation]="Checking panel installation..."
@@ -790,7 +801,7 @@ TRANSLATIONS_RU[removal_confirm_continue]="Для продолжения нео�
 TRANSLATIONS_RU[removal_complete_success]="Remnawave был полностью удален из вашей системы. Нажмите любую клавишу для продолжения..."
 TRANSLATIONS_RU[removal_previous_success]="Предыдущая установка удалена."
 TRANSLATIONS_RU[removal_no_installation]="Установка Remnawave не обнаружена в этой системе."
-TRANSLATIONS_RU[removal_keep_angie_data]="✓ Данные Angie (сертификаты) будут сохранены."
+TRANSLATIONS_RU[removal_keep_web_server_data]="✓ Данные веб-сервера (сертификаты) будут сохранены."
 
 TRANSLATIONS_RU[restart_panel_dir_not_found]="Ошибка: директория панели не найдена в /opt/remnawave!"
 TRANSLATIONS_RU[restart_install_panel_first]="Пожалуйста, сначала установите панель Remnawave."
@@ -1055,23 +1066,28 @@ TRANSLATIONS_RU[selfsteal_installation_stopped]="Установка остано
 TRANSLATIONS_RU[selfsteal_domain_info]="• Домен:"
 TRANSLATIONS_RU[selfsteal_directory_info]="• Директория:"
 
-TRANSLATIONS_RU[node_vless_mode_title]="Для какого VLESS настроить Angie?"
+TRANSLATIONS_RU[web_server_title]="Выберите веб-сервер:"
+TRANSLATIONS_RU[web_server_angie_desc]="Встроенный ACME, страницы ошибок как у стокового nginx"
+TRANSLATIONS_RU[web_server_caddy_desc]="Автоматический HTTPS, default_sni указывает на selfsteal-домен"
+TRANSLATIONS_RU[caddy_hash_password_failed]="Не удалось получить хеш пароля Basic Auth через Caddy"
+
+TRANSLATIONS_RU[node_vless_mode_title]="Для какого VLESS настроить веб-сервер?"
 TRANSLATIONS_RU[node_vless_mode_reality]="REALITY"
-TRANSLATIONS_RU[node_vless_mode_reality_desc]="Angie отдаёт TLS на 127.0.0.1:9443 со своим сертификатом, Xray использует его как target для REALITY"
+TRANSLATIONS_RU[node_vless_mode_reality_desc]="Веб-сервер отдаёт TLS на 127.0.0.1:9443 со своим сертификатом, Xray использует его как target для REALITY"
 TRANSLATIONS_RU[node_vless_mode_tls]="TLS"
-TRANSLATIONS_RU[node_vless_mode_tls_desc]="Xray сам отдаёт TLS на порту 443 с сертификатом от Angie и делает fallback в Angie на 127.0.0.1:9443 по обычному HTTP"
-TRANSLATIONS_RU[node_tls_certificate_missing]="Без сертификата Xray не запустит inbound с TLS. Когда Angie его выпустит, перезапустите ноду: cd /opt/remnanode && docker compose restart"
+TRANSLATIONS_RU[node_vless_mode_tls_desc]="Xray сам отдаёт TLS на порту 443 с сертификатом от веб-сервера и делает fallback в него на 127.0.0.1:9443 по обычному HTTP"
+TRANSLATIONS_RU[node_tls_certificate_missing]="Без сертификата Xray не запустит inbound с TLS. Когда веб-сервер его выпустит, перезапустите ноду: cd /opt/remnanode && docker compose restart"
 TRANSLATIONS_RU[node_tls_profile_title]="Inbound для профиля конфигурации в панели (VLESS TLS):"
 TRANSLATIONS_RU[node_tls_profile_hint]="Пути указаны внутри контейнера remnanode, том с сертификатами уже подключён. Клиентов и flow добавьте в панели по необходимости."
 TRANSLATIONS_RU[node_tls_profile_host]="В хосте панели укажите security TLS и SNI:"
 
-TRANSLATIONS_RU[waiting_for_angie]="Ожидание готовности Angie..."
-TRANSLATIONS_RU[error_angie_timeout]="Превышено время ожидания Angie. Возможно, Angie не запустился."
-TRANSLATIONS_RU[angie_ready]="Angie готов"
+TRANSLATIONS_RU[waiting_for_web_server]="Ожидание готовности веб-сервера..."
+TRANSLATIONS_RU[error_web_server_timeout]="Превышено время ожидания веб-сервера. Возможно, он не запустился."
+TRANSLATIONS_RU[web_server_ready]="Веб-сервер готов"
 TRANSLATIONS_RU[waiting_for_certificates]="Ожидание сертификатов Let's Encrypt..."
 TRANSLATIONS_RU[certificates_ready]="Сертификаты выпущены, обновление автоматическое"
 TRANSLATIONS_RU[certificates_timeout]="Сертификаты пока не выпущены:"
-TRANSLATIONS_RU[certificates_timeout_hint]="Проверьте DNS-записи и доступность порта 80. Angie повторяет попытку каждые 15 минут. Логи:"
+TRANSLATIONS_RU[certificates_timeout_hint]="Проверьте DNS-записи и доступность порта 80. Веб-сервер повторяет попытки сам. Логи:"
 
 TRANSLATIONS_RU[warp_title]="Настройка WARP интеграции"
 TRANSLATIONS_RU[warp_checking_installation]="Проверка установки панели..."
@@ -1393,7 +1409,7 @@ prepare_installation() {
         return 1
     fi
 
-    mkdir -p "$REMNAWAVE_DIR/angie"
+    mkdir -p "$REMNAWAVE_DIR"
     cd "$REMNAWAVE_DIR"
     return 0
 }
@@ -1438,22 +1454,22 @@ get_node_dir() {
     fi
 }
 
-wait_for_angie() {
+wait_for_web_server() {
     local max_wait=${1:-30}
     local elapsed=0
 
-    show_info "$(t waiting_for_angie)" "$ORANGE"
+    show_info "$(t waiting_for_web_server) ($(web_server_title))" "$ORANGE"
 
     until (exec 3<>"/dev/tcp/127.0.0.1/$SELFSTEAL_PORT") 2>/dev/null; do
         if [ $elapsed -ge $max_wait ]; then
-            show_error "$(t error_angie_timeout)"
+            show_error "$(t error_web_server_timeout)"
             return 1
         fi
         sleep 1
         ((elapsed++))
     done
 
-    show_success "$(t angie_ready)"
+    show_success "$(t web_server_ready)"
     return 0
 }
 
@@ -1465,16 +1481,16 @@ remove_previous_installation() {
         # Show warning and request confirmation (keep as is)
         if [ "$from_menu" = true ]; then
             show_warning "$(t removal_installation_detected)"
-            if [ "$KEEP_ANGIE_DATA" = "true" ]; then
-                echo -e "${BOLD_GREEN}$(t removal_keep_angie_data)${NC}"
+            if [ "$KEEP_WEB_SERVER_DATA" = "true" ]; then
+                echo -e "${BOLD_GREEN}$(t removal_keep_web_server_data)${NC}"
             fi
             if ! prompt_yes_no "$(t removal_confirm_delete)" "$ORANGE"; then
                 return 1
             fi
         else
             show_warning "$(t removal_previous_detected)"
-            if [ "$KEEP_ANGIE_DATA" = "true" ]; then
-                echo -e "${BOLD_GREEN}$(t removal_keep_angie_data)${NC}"
+            if [ "$KEEP_WEB_SERVER_DATA" = "true" ]; then
+                echo -e "${BOLD_GREEN}$(t removal_keep_web_server_data)${NC}"
             fi
             if ! prompt_yes_no "$(t removal_confirm_continue)" "$ORANGE"; then
                 return 1
@@ -1484,7 +1500,7 @@ remove_previous_installation() {
         # Array of compose files to process
         local compose_configs=(
             "$REMNAWAVE_DIR/angie/docker-compose.yml"
-            "$REMNAWAVE_DIR/caddy/docker-compose.yml" # Caddy-based installs - for backward compatibility
+            "$REMNAWAVE_DIR/caddy/docker-compose.yml"
             "$LOCAL_REMNANODE_DIR/docker-compose.yml"
             "$SUBSCRIPTION_PAGE_DIR/docker-compose.yml"
             "$LEGACY_SUBSCRIPTION_PAGE_DIR/docker-compose.yml" # Old path - for backward compatibility
@@ -1501,12 +1517,12 @@ remove_previous_installation() {
                 local dir_path=$(dirname "$compose_file")
                 local compose_cmd="docker compose down"
                 
-                # Check if this is Angie and we should keep its certificates
-                if [[ "$dir_path" == "$REMNAWAVE_DIR/angie" || "$dir_path" == "$SELFSTEAL_DIR" ]] && [ "$KEEP_ANGIE_DATA" = "true" ]; then
-                    # Don't remove volumes for Angie
+                # Check if this is the web server and we should keep its certificates
+                if [[ "$dir_path" == "$REMNAWAVE_DIR/angie" || "$dir_path" == "$REMNAWAVE_DIR/caddy" || "$dir_path" == "$SELFSTEAL_DIR" ]] && [ "$KEEP_WEB_SERVER_DATA" = "true" ]; then
+                    # Don't remove volumes for the web server
                     compose_cmd="$compose_cmd --rmi local --remove-orphans"
                 else
-                    # Remove volumes for everything else (or for Angie if not keeping data)
+                    # Remove volumes for everything else (or for the web server if not keeping data)
                     compose_cmd="$compose_cmd -v --rmi local --remove-orphans"
                 fi
                 
@@ -3879,8 +3895,8 @@ write_angie_panel_auth() {
     chmod 600 "$auth_file"
 
     if [ "$auth_type" = "full" ]; then
-        printf '%s:%s\n' "$ANGIE_AUTH_USER" \
-            "$(printf '%s\n' "$ANGIE_AUTH_PASSWORD" | openssl passwd -apr1 -stdin)" \
+        printf '%s:%s\n' "$BASIC_AUTH_USER" \
+            "$(printf '%s\n' "$BASIC_AUTH_PASSWORD" | openssl passwd -apr1 -stdin)" \
             >"$dir/snippets/.htpasswd"
         # Workers read this file on each request; it holds only a password hash
         chmod 644 "$dir/snippets/.htpasswd"
@@ -4019,6 +4035,14 @@ $(angie_http_listens "")
     include /etc/angie/snippets/errors.conf;
     include /etc/angie/snippets/redirect.conf;
 }
+EOF
+
+        # Clients reach a direct install only by domain, so unknown names are rejected.
+        # Behind Xray the selfsteal site is the default instead: REALITY passes a
+        # ClientHello without SNI to its target when serverNames does not require one,
+        # and a rejected handshake there would stand out from a regular website.
+        if [ "$mode" = "direct" ]; then
+            cat <<EOF
 
 server {
 $(angie_tls_listens "$mode" " default_server")
@@ -4026,13 +4050,19 @@ $(angie_tls_listens "$mode" " default_server")
     ssl_reject_handshake on;
 }
 EOF
+        fi
 
+        local listen_params
         for site in "$@"; do
             IFS=: read -r client domain snippet <<<"$site"
+            listen_params=""
+            if [ "$mode" = "xray" ] && [ "$client" = "selfsteal" ]; then
+                listen_params=" default_server"
+            fi
             cat <<EOF
 
 server {
-$(angie_tls_listens "$mode" "")
+$(angie_tls_listens "$mode" "$listen_params")
     http2 on;
     server_name $domain;
 
@@ -4152,13 +4182,6 @@ setup_angie_all_in_one() {
     write_angie_docker_compose "$dir" "xray" "angie-remnawave"
 }
 
-start_angie() {
-    if ! start_container "$REMNAWAVE_DIR/angie" "Angie"; then
-        show_error "$(t services_installation_stopped)"
-        exit 1
-    fi
-}
-
 wait_for_angie_certificates() {
     local dir="$1"
     shift
@@ -4193,6 +4216,470 @@ wait_for_angie_certificates() {
         sleep $poll
         ((elapsed += poll))
     done
+}
+
+# Including module: caddy.sh
+
+
+
+write_caddy_global_options() {
+    local mode="$1"
+    local default_sni="$2"
+
+    local protocols="h1 h2"
+    # A client that negotiated h2 with Xray falls back as h2c
+    if [ "$mode" = "tls" ]; then
+        protocols="h1 h2 h2c"
+    fi
+
+    echo "{"
+    echo "    admin off"
+    echo "    auto_https disable_redirects"
+    if [ "$mode" = "xray" ]; then
+        echo "    https_port $SELFSTEAL_PORT"
+    fi
+    if [ -n "$default_sni" ]; then
+        echo "    default_sni $default_sni"
+    fi
+    cat <<EOF
+
+    # Certificates are validated over port 80 only, never through port 443
+    cert_issuer acme {
+        disable_tlsalpn_challenge
+    }
+
+    servers {
+        protocols $protocols
+    }
+}
+EOF
+}
+
+caddy_hash_password() {
+    docker run --rm "$CADDY_IMAGE" caddy hash-password --plaintext "$1" 2>/dev/null | tail -n 1
+}
+
+write_caddy_snippets() {
+    local auth_type="$1"
+    local cookie_attrs="Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=2592000"
+    local cookie="$PANEL_COOKIE_NAME=$PANEL_SECRET_KEY"
+
+    cat <<'EOF'
+
+(panel_proxy) {
+    reverse_proxy 127.0.0.1:3000 {
+        header_up X-Real-IP {remote_host}
+    }
+}
+
+(deny) {
+    respond 403
+}
+
+(subscription) {
+    encode zstd gzip
+
+    handle / {
+        respond 403
+    }
+
+    handle {
+        reverse_proxy 127.0.0.1:3010 {
+            header_up X-Real-IP {remote_host}
+        }
+    }
+}
+EOF
+
+    # A node serves no panel
+    if [ -z "$auth_type" ]; then
+        return 0
+    fi
+
+    cat <<EOF
+
+(panel) {
+    encode zstd gzip
+
+    # OAuth providers redirect back without the cookie: SameSite=Strict withholds it on
+    # cross-site navigation. Every real callback carries both "code" and "state".
+    handle /oauth2/* {
+        @incomplete_callback expression "{query.code} == '' || {query.state} == ''"
+        respond @incomplete_callback 403
+
+        import panel_proxy
+    }
+
+EOF
+
+    if [ "$auth_type" = "full" ]; then
+        local password_hash
+        password_hash=$(caddy_hash_password "$BASIC_AUTH_PASSWORD")
+        if [ -z "$password_hash" ]; then
+            show_error "$(t caddy_hash_password_failed)" >&2
+            return 1
+        fi
+
+        # route keeps the order as written: the cookie must not be set before basic_auth
+        cat <<EOF
+    handle {
+        route {
+            @no_session not header Cookie *$cookie*
+            basic_auth @no_session bcrypt "Restricted" {
+                $BASIC_AUTH_USER $password_hash
+            }
+            header +Set-Cookie "$cookie; $cookie_attrs"
+
+            @basic_credentials header_regexp Authorization "(?i)^basic\s"
+            request_header @basic_credentials -Authorization
+
+            import panel_proxy
+        }
+    }
+}
+EOF
+    else
+        cat <<EOF
+    handle {
+        @secret_link query $cookie
+        header @secret_link +Set-Cookie "$cookie; $cookie_attrs"
+
+        @no_access {
+            not header Cookie *$cookie*
+            not query $cookie
+        }
+        respond @no_access 403
+
+        import panel_proxy
+    }
+}
+EOF
+    fi
+}
+
+write_caddy_sites() {
+    local dir="$1"
+    local mode="$2"
+    local auth_type="$3"
+    local default_sni="$4"
+    shift 4
+
+    local site domain snippet http_hosts=""
+    local caddyfile="$dir/Caddyfile"
+
+    mkdir -p "$dir/conf.d"
+
+    # The Caddyfile holds the panel secrets; Caddy runs as root in the container
+    touch "$caddyfile"
+    chmod 600 "$caddyfile"
+
+    for site in "$@"; do
+        http_hosts+="${http_hosts:+, }http://${site%%:*}"
+    done
+
+    local snippets
+    snippets=$(write_caddy_snippets "$auth_type") || return 1
+
+    {
+        write_caddy_global_options "$mode" "$default_sni"
+        echo "$snippets"
+        cat <<EOF
+
+:80 {
+    import deny
+}
+
+$http_hosts {
+    redir https://{host}{uri} permanent
+}
+EOF
+
+        for site in "$@"; do
+            IFS=: read -r domain snippet <<<"$site"
+            echo
+            echo "https://$domain {"
+            # Behind Xray only loopback is served, port 80 stays public for ACME
+            if [ "$mode" = "xray" ]; then
+                echo "    bind 127.0.0.1"
+            fi
+            echo "    import $snippet"
+            echo "}"
+        done
+
+        echo
+        echo "import /etc/caddy/conf.d/*.caddy"
+    } >"$caddyfile"
+}
+
+write_caddy_tls_fallback_sites() {
+    local dir="$1"
+    local domain="$2"
+    local caddyfile="$dir/Caddyfile"
+
+    mkdir -p "$dir/conf.d"
+
+    # Caddy issues and renews certificates only for the sites it serves, so the site on
+    # $CADDY_CERT_PORT keeps the certificate for Xray. It is reachable on loopback only.
+    {
+        write_caddy_global_options "tls" "$domain"
+        cat <<EOF
+
+(deny) {
+    respond 403
+}
+
+:80 {
+    import deny
+}
+
+http://$domain {
+    redir https://{host}{uri} permanent
+}
+
+https://$domain:$CADDY_CERT_PORT {
+    bind 127.0.0.1
+    import deny
+}
+
+http://:$SELFSTEAL_PORT {
+    bind 127.0.0.1
+    import deny
+}
+EOF
+    } >"$caddyfile"
+}
+
+write_caddy_docker_compose() {
+    local dir="$1"
+    local mode="$2"
+    local container="$3"
+
+    local healthcheck=""
+    if [ "$mode" != "direct" ]; then
+        healthcheck="        healthcheck:
+            test: [\"CMD\", \"nc\", \"-z\", \"127.0.0.1\", \"$SELFSTEAL_PORT\"]
+            interval: 2s
+            timeout: 5s
+            retries: 15
+            start_period: 5s"$'\n'
+    fi
+
+    cat >"$dir/docker-compose.yml" <<EOF
+services:
+    caddy:
+        image: $CADDY_IMAGE
+        container_name: $container
+        hostname: $container
+        restart: unless-stopped
+        volumes:
+            - ./Caddyfile:/etc/caddy/Caddyfile:ro
+            - ./conf.d:/etc/caddy/conf.d:ro
+            - $CADDY_DATA_VOLUME:/data
+        network_mode: host
+${healthcheck}        logging:
+            driver: 'json-file'
+            options:
+                max-size: '100m'
+                max-file: '5'
+
+volumes:
+    $CADDY_DATA_VOLUME:
+        driver: local
+        external: false
+        name: $CADDY_DATA_VOLUME
+EOF
+
+    create_makefile "$dir"
+}
+
+setup_caddy_panel_only() {
+    local auth_type="$1"
+    local dir="$REMNAWAVE_DIR/caddy"
+
+    write_caddy_sites "$dir" "direct" "$auth_type" "" \
+        "$PANEL_DOMAIN:panel" \
+        "$SUB_DOMAIN:subscription" || return 1
+    write_caddy_docker_compose "$dir" "direct" "caddy-remnawave"
+}
+
+setup_caddy_all_in_one() {
+    local auth_type="$1"
+    local dir="$REMNAWAVE_DIR/caddy"
+
+    write_caddy_sites "$dir" "xray" "$auth_type" "$SELF_STEAL_DOMAIN" \
+        "$PANEL_DOMAIN:panel" \
+        "$SUB_DOMAIN:subscription" \
+        "$SELF_STEAL_DOMAIN:deny" || return 1
+    write_caddy_docker_compose "$dir" "xray" "caddy-remnawave"
+}
+
+setup_caddy_selfsteal() {
+    local vless_mode="$1"
+
+    if [ "$vless_mode" = "tls" ]; then
+        write_caddy_tls_fallback_sites "$SELFSTEAL_DIR" "$SELF_STEAL_DOMAIN"
+    else
+        write_caddy_sites "$SELFSTEAL_DIR" "xray" "" "$SELF_STEAL_DOMAIN" \
+            "$SELF_STEAL_DOMAIN:deny"
+    fi
+    write_caddy_docker_compose "$SELFSTEAL_DIR" "xray" "caddy-selfsteal"
+}
+
+wait_for_caddy_certificates() {
+    local dir="$1"
+    shift
+
+    local pending=("$@") still_pending domain
+    local max_wait=180 poll=3 elapsed=0
+
+    show_info "$(t waiting_for_certificates)" "$ORANGE"
+
+    while true; do
+        still_pending=()
+        for domain in "${pending[@]}"; do
+            if ! docker compose -f "$dir/docker-compose.yml" exec -T caddy \
+                test -s "$CADDY_CERT_DIR/$domain/$domain.crt" >/dev/null 2>&1; then
+                still_pending+=("$domain")
+            fi
+        done
+        pending=("${still_pending[@]}")
+
+        if [ ${#pending[@]} -eq 0 ]; then
+            show_success "$(t certificates_ready)"
+            return 0
+        fi
+        if [ $elapsed -ge $max_wait ]; then
+            show_warning "$(t certificates_timeout) ${pending[*]}"
+            show_warning "$(t certificates_timeout_hint) cd $dir && docker compose logs caddy"
+            docker compose -f "$dir/docker-compose.yml" logs --no-log-prefix --tail=200 caddy 2>&1 |
+                grep -E '"level":"(error|warn)"' | tail -n 10
+            return 1
+        fi
+
+        sleep $poll
+        ((elapsed += poll))
+    done
+}
+
+# Including module: web-server.sh
+
+
+select_web_server() {
+    echo -e "${BOLD_BLUE}$(t web_server_title)${NC}"
+    echo
+    echo -e "  ${BOLD_GREEN}1)${NC} Angie"
+    echo -e "     ${YELLOW}$(t web_server_angie_desc)${NC}"
+    echo
+    echo -e "  ${BOLD_GREEN}2)${NC} Caddy"
+    echo -e "     ${YELLOW}$(t web_server_caddy_desc)${NC}"
+    echo
+
+    while true; do
+        read -p "$(echo -e "${ORANGE}$(t main_menu_select_option) ${NC}")" choice
+        case $choice in
+        1)
+            WEB_SERVER="angie"
+            break
+            ;;
+        2)
+            WEB_SERVER="caddy"
+            break
+            ;;
+        *)
+            echo -e "${BOLD_RED}$(t error_invalid_choice)${NC}"
+            ;;
+        esac
+    done
+    echo
+}
+
+web_server_title() {
+    if [ "$WEB_SERVER" = "caddy" ]; then
+        echo "Caddy"
+    else
+        echo "Angie"
+    fi
+}
+
+detect_panel_web_server() {
+    if [ -f "$REMNAWAVE_DIR/caddy/docker-compose.yml" ]; then
+        echo "caddy"
+    else
+        echo "angie"
+    fi
+}
+
+setup_web_server_panel_only() {
+    local auth_type="$1"
+
+    if [ "$WEB_SERVER" = "caddy" ]; then
+        setup_caddy_panel_only "$auth_type"
+    else
+        setup_angie_panel_only "$auth_type"
+    fi
+}
+
+setup_web_server_all_in_one() {
+    local auth_type="$1"
+
+    if [ "$WEB_SERVER" = "caddy" ]; then
+        setup_caddy_all_in_one "$auth_type"
+    else
+        setup_angie_all_in_one "$auth_type"
+    fi
+}
+
+start_web_server() {
+    if ! start_container "$REMNAWAVE_DIR/$WEB_SERVER" "$(web_server_title)"; then
+        show_error "$(t services_installation_stopped)"
+        exit 1
+    fi
+}
+
+wait_for_panel_certificates() {
+    local with_selfsteal="$1"
+    local dir="$REMNAWAVE_DIR/$WEB_SERVER"
+
+    if [ "$WEB_SERVER" = "caddy" ]; then
+        local domains=("$PANEL_DOMAIN" "$SUB_DOMAIN")
+        if [ "$with_selfsteal" = "true" ]; then
+            domains+=("$SELF_STEAL_DOMAIN")
+        fi
+        wait_for_caddy_certificates "$dir" "${domains[@]}"
+    else
+        local clients=("panel" "subscription")
+        if [ "$with_selfsteal" = "true" ]; then
+            clients+=("selfsteal")
+        fi
+        wait_for_angie_certificates "$dir" "${clients[@]}"
+    fi
+}
+
+node_tls_cert_volume() {
+    if [ "$WEB_SERVER" = "caddy" ]; then
+        echo "$CADDY_DATA_VOLUME"
+    else
+        echo "$ANGIE_ACME_VOLUME"
+    fi
+}
+
+node_tls_cert_mount() {
+    if [ "$WEB_SERVER" = "caddy" ]; then
+        echo "$CADDY_DATA_VOLUME:$CADDY_NODE_DATA_DIR:ro"
+    else
+        echo "$ANGIE_ACME_VOLUME:$ANGIE_ACME_DIR:ro"
+    fi
+}
+
+node_tls_cert_files() {
+    local domain="$1"
+
+    if [ "$WEB_SERVER" = "caddy" ]; then
+        local cert_dir="$CADDY_NODE_DATA_DIR${CADDY_CERT_DIR#/data}/$domain"
+        echo "$cert_dir/$domain.crt $cert_dir/$domain.key"
+    else
+        echo "$ANGIE_ACME_DIR/selfsteal/certificate.pem $ANGIE_ACME_DIR/selfsteal/private.key"
+    fi
 }
 
 # Including module: run-cli.sh
@@ -4391,10 +4878,16 @@ show_panel_credentials() {
 # Including module: panel-access.sh
 
 
-PANEL_ACCESS_CONF="$REMNAWAVE_DIR/angie/conf.d/zz-emergency.conf"
+get_panel_access_conf() {
+    if [ "$(detect_panel_web_server)" = "caddy" ]; then
+        echo "$REMNAWAVE_DIR/caddy/conf.d/emergency.caddy"
+    else
+        echo "$REMNAWAVE_DIR/angie/conf.d/zz-emergency.conf"
+    fi
+}
 
 check_panel_for_access() {
-    if [ ! -f "$REMNAWAVE_DIR/angie/docker-compose.yml" ]; then
+    if [ ! -f "$REMNAWAVE_DIR/$(detect_panel_web_server)/docker-compose.yml" ]; then
         show_error "$(t panel_access_dir_not_found)"
         return 1
     fi
@@ -4439,7 +4932,8 @@ is_firewall_port_open() {
 }
 
 get_auth_type() {
-    if [ -f "$REMNAWAVE_DIR/angie/snippets/.htpasswd" ]; then
+    if [ -f "$REMNAWAVE_DIR/angie/snippets/.htpasswd" ] ||
+        grep -q "basic_auth" "$REMNAWAVE_DIR/caddy/Caddyfile" 2>/dev/null; then
         echo "full"
     else
         echo "cookie"
@@ -4471,13 +4965,23 @@ get_panel_access_link() {
 }
 
 has_8443_section() {
-    [ -f "$PANEL_ACCESS_CONF" ]
+    [ -f "$(get_panel_access_conf)" ]
 }
 
 add_8443_section() {
     local panel_domain=$(get_panel_domain)
 
-    cat >"$PANEL_ACCESS_CONF" <<EOF
+    # Caddy picks up the issued certificate for the same domain on any port
+    if [ "$(detect_panel_web_server)" = "caddy" ]; then
+        cat >"$(get_panel_access_conf)" <<EOF
+https://$panel_domain:8443 {
+    import panel
+}
+EOF
+        return
+    fi
+
+    cat >"$(get_panel_access_conf)" <<EOF
 server {
     listen 8443 ssl default_server;
     server_name _;
@@ -4499,11 +5003,12 @@ EOF
 }
 
 remove_8443_section() {
-    rm -f "$PANEL_ACCESS_CONF"
+    rm -f "$(get_panel_access_conf)"
 }
 
-restart_angie() {
-    docker compose -f "$REMNAWAVE_DIR/angie/docker-compose.yml" restart angie >/dev/null 2>&1
+restart_web_server() {
+    local web_server=$(detect_panel_web_server)
+    docker compose -f "$REMNAWAVE_DIR/$web_server/docker-compose.yml" restart "$web_server" >/dev/null 2>&1
 }
 
 open_panel_access() {
@@ -4529,7 +5034,7 @@ open_panel_access() {
         # Add 8443 server block if not exists
         if ! has_8443_section; then
             add_8443_section
-            restart_angie
+            restart_web_server
             sleep 2
         fi
 
@@ -4568,7 +5073,7 @@ close_panel_access() {
         # Remove 8443 server block if exists
         if has_8443_section; then
             remove_8443_section
-            restart_angie
+            restart_web_server
         fi
 
         # Close port in firewall
@@ -5994,8 +6499,8 @@ view_logs() {
 
 generate_full_auth_secrets() {
     generate_panel_access_secret
-    ANGIE_AUTH_USER=$(generate_readable_login)
-    ANGIE_AUTH_PASSWORD=$(generate_secure_password 25)
+    BASIC_AUTH_USER=$(generate_readable_login)
+    BASIC_AUTH_PASSWORD=$(generate_secure_password 25)
 }
 
 save_credentials_full_auth() {
@@ -6005,8 +6510,8 @@ save_credentials_full_auth() {
     echo "REMNAWAVE ADMIN USERNAME: $SUPERADMIN_USERNAME" >>"$CREDENTIALS_FILE"
     echo "REMNAWAVE ADMIN PASSWORD: $SUPERADMIN_PASSWORD" >>"$CREDENTIALS_FILE"
     echo >>"$CREDENTIALS_FILE"
-    echo "BASIC AUTH USERNAME: $ANGIE_AUTH_USER" >>"$CREDENTIALS_FILE"
-    echo "BASIC AUTH PASSWORD: $ANGIE_AUTH_PASSWORD" >>"$CREDENTIALS_FILE"
+    echo "BASIC AUTH USERNAME: $BASIC_AUTH_USER" >>"$CREDENTIALS_FILE"
+    echo "BASIC AUTH PASSWORD: $BASIC_AUTH_PASSWORD" >>"$CREDENTIALS_FILE"
     echo >>"$CREDENTIALS_FILE"
 
     chmod 600 "$CREDENTIALS_FILE"
@@ -6049,8 +6554,8 @@ display_full_auth_results() {
         print_empty_line
     fi
 
-    print_text_line "$(t results_basic_auth_login) $ANGIE_AUTH_USER"
-    print_text_line "$(t results_basic_auth_password) $ANGIE_AUTH_PASSWORD"
+    print_text_line "$(t results_basic_auth_login) $BASIC_AUTH_USER"
+    print_text_line "$(t results_basic_auth_password) $BASIC_AUTH_PASSWORD"
     print_empty_line
     print_text_line "$(t results_remnawave_admin_login) $SUPERADMIN_USERNAME"
     print_text_line "$(t results_remnawave_admin_password) $SUPERADMIN_PASSWORD"
@@ -6354,6 +6859,8 @@ install_panel_only() {
         return 1
     fi
 
+    select_web_server
+
     # Generate secrets
     generate_secrets_panel_only $auth_type
 
@@ -6370,12 +6877,13 @@ install_panel_only() {
 
     create_makefile "$REMNAWAVE_DIR"
 
-    # Setup Angie
-    setup_angie_panel_only $auth_type
+    if ! setup_web_server_panel_only $auth_type; then
+        return 1
+    fi
 
     start_panel
-    start_angie
-    wait_for_angie_certificates "$REMNAWAVE_DIR/angie" "panel" "subscription"
+    start_web_server
+    wait_for_panel_certificates false
 
     # Register user and configure VLESS
     register_panel_user
@@ -6404,26 +6912,36 @@ setup_selfsteal() {
     mkdir -p "$SELFSTEAL_DIR"
     cd "$SELFSTEAL_DIR"
 
-    write_angie_base_config "$SELFSTEAL_DIR"
-    if [ "$vless_mode" = "tls" ]; then
-        write_angie_tls_fallback_sites "$SELFSTEAL_DIR" "selfsteal" "$SELF_STEAL_DOMAIN"
+    if [ "$WEB_SERVER" = "caddy" ]; then
+        setup_caddy_selfsteal "$vless_mode"
     else
-        write_angie_sites "$SELFSTEAL_DIR" "xray" "selfsteal:$SELF_STEAL_DOMAIN:deny"
+        write_angie_base_config "$SELFSTEAL_DIR"
+        if [ "$vless_mode" = "tls" ]; then
+            write_angie_tls_fallback_sites "$SELFSTEAL_DIR" "selfsteal" "$SELF_STEAL_DOMAIN"
+        else
+            write_angie_sites "$SELFSTEAL_DIR" "xray" "selfsteal:$SELF_STEAL_DOMAIN:deny"
+        fi
+        write_angie_docker_compose "$SELFSTEAL_DIR" "xray" "angie-selfsteal"
     fi
-    write_angie_docker_compose "$SELFSTEAL_DIR" "xray" "angie-selfsteal"
 
-    if ! start_container "$SELFSTEAL_DIR" "Angie"; then
+    if ! start_container "$SELFSTEAL_DIR" "$(web_server_title)"; then
         show_error "$(t selfsteal_installation_stopped)"
         exit 1
     fi
 
-    if ! wait_for_angie_certificates "$SELFSTEAL_DIR" "selfsteal" && [ "$vless_mode" = "tls" ]; then
+    local certificates_ready=true
+    if [ "$WEB_SERVER" = "caddy" ]; then
+        wait_for_caddy_certificates "$SELFSTEAL_DIR" "$SELF_STEAL_DOMAIN" || certificates_ready=false
+    else
+        wait_for_angie_certificates "$SELFSTEAL_DIR" "selfsteal" || certificates_ready=false
+    fi
+    if [ "$certificates_ready" = "false" ] && [ "$vless_mode" = "tls" ]; then
         show_warning "$(t node_tls_certificate_missing)"
     fi
 
-    ANGIE_STATUS=$(docker compose ps --services --filter "status=running" | grep -q "angie" && echo "running" || echo "stopped")
+    WEB_SERVER_STATUS=$(docker compose ps --services --filter "status=running" | grep -q "$WEB_SERVER" && echo "running" || echo "stopped")
 
-    if [ "$ANGIE_STATUS" = "running" ]; then
+    if [ "$WEB_SERVER_STATUS" = "running" ]; then
         echo -e "${LIGHT_GREEN}$(t selfsteal_domain_info) ${BOLD_GREEN}$SELF_STEAL_DOMAIN${NC}"
         echo -e "${LIGHT_GREEN}$(t selfsteal_directory_info) ${BOLD_GREEN}$SELFSTEAL_DIR${NC}"
         echo
@@ -6465,16 +6983,16 @@ create_node_docker_compose() {
     local certificate="$1"
     local vless_mode="${2:-reality}"
 
-    # VLESS TLS: Xray reads the certificate Angie issues and renews. It reloads
-    # certificate files every hour, so renewals need no restart.
+    # VLESS TLS: Xray reads the certificate the web server issues and renews
     local acme_volume="" acme_volume_definition=""
     if [ "$vless_mode" = "tls" ]; then
-        acme_volume="            - $ANGIE_ACME_VOLUME:$ANGIE_ACME_DIR:ro"$'\n'
+        local cert_volume=$(node_tls_cert_volume)
+        acme_volume="            - $(node_tls_cert_mount)"$'\n'
         acme_volume_definition="
 volumes:
-    $ANGIE_ACME_VOLUME:
+    $cert_volume:
         external: true
-        name: $ANGIE_ACME_VOLUME"
+        name: $cert_volume"
     fi
 
     mkdir -p "$REMNANODE_DIR"
@@ -6573,9 +7091,8 @@ allow_ufw_node_port_from_panel_ip() {
 }
 
 start_node_and_show_results() {
-    # Wait for Angie before starting Node
-    if ! wait_for_angie 30; then
-        show_error "$(t error_angie_timeout)"
+    # Wait for the web server before starting Node
+    if ! wait_for_web_server 30; then
         exit 1
     fi
 
@@ -6590,7 +7107,8 @@ start_node_and_show_results() {
 }
 
 show_node_tls_inbound() {
-    local cert_dir="$ANGIE_ACME_DIR/selfsteal"
+    local cert_file key_file
+    read -r cert_file key_file <<<"$(node_tls_cert_files "$SELF_STEAL_DOMAIN")"
 
     echo -e "${BOLD_GREEN}$(t node_tls_profile_title)${NC}"
     echo -e "${YELLOW}$(t node_tls_profile_hint)${NC}"
@@ -6619,8 +7137,8 @@ show_node_tls_inbound() {
       "alpn": ["h2", "http/1.1"],
       "certificates": [
         {
-          "certificateFile": "$cert_dir/certificate.pem",
-          "keyFile": "$cert_dir/private.key"
+          "certificateFile": "$cert_file",
+          "keyFile": "$key_file"
         }
       ]
     }
@@ -6648,6 +7166,8 @@ setup_node() {
 
     check_node_ports
 
+    select_web_server
+
     select_node_vless_mode
 
     collect_node_ssl_certificate
@@ -6657,10 +7177,10 @@ setup_node() {
 
     setup_node_log_rotation
 
-    # Setup and start Angie (in selfsteal.sh); it creates the certificate volume first
+    # Setup and start the web server (in selfsteal.sh); it creates the certificate volume first
     setup_selfsteal "$NODE_VLESS_MODE"
 
-    # Start node (waits for Angie)
+    # Start node (waits for the web server)
     start_node_and_show_results
 
     if [ "$NODE_VLESS_MODE" = "tls" ]; then
@@ -6671,6 +7191,7 @@ setup_node() {
     unset NODE_PORT
     unset SELF_STEAL_DOMAIN
     unset NODE_VLESS_MODE
+    unset WEB_SERVER
 
     echo -e "\n${BOLD_GREEN}$(t node_press_enter_return)${NC}"
     read -r
@@ -6808,8 +7329,7 @@ EOF
 }
 
 start_node_all_in_one() {
-    if ! wait_for_angie 30; then
-        show_error "$(t error_angie_timeout)"
+    if ! wait_for_web_server 30; then
         exit 1
     fi
 
@@ -6887,6 +7407,8 @@ install_remnawave_all_in_one() {
         return 1
     fi
 
+    select_web_server
+
     generate_secrets_all_in_one $auth_type
 
     collect_telegram_config
@@ -6905,12 +7427,14 @@ install_remnawave_all_in_one() {
 
     create_makefile "$REMNAWAVE_DIR"
 
-    setup_angie_all_in_one $auth_type
+    if ! setup_web_server_all_in_one $auth_type; then
+        return 1
+    fi
 
     start_panel
 
-    start_angie
-    wait_for_angie_certificates "$REMNAWAVE_DIR/angie" "panel" "subscription" "selfsteal"
+    start_web_server
+    wait_for_panel_certificates true
 
     register_panel_user
     configure_vless_all_in_one

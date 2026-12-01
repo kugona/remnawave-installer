@@ -7,8 +7,8 @@
 # Generate full auth specific secrets
 generate_full_auth_secrets() {
     generate_panel_access_secret
-    ANGIE_AUTH_USER=$(generate_readable_login)
-    ANGIE_AUTH_PASSWORD=$(generate_secure_password 25)
+    BASIC_AUTH_USER=$(generate_readable_login)
+    BASIC_AUTH_PASSWORD=$(generate_secure_password 25)
 }
 
 # Save credentials for full auth
@@ -19,8 +19,8 @@ save_credentials_full_auth() {
     echo "REMNAWAVE ADMIN USERNAME: $SUPERADMIN_USERNAME" >>"$CREDENTIALS_FILE"
     echo "REMNAWAVE ADMIN PASSWORD: $SUPERADMIN_PASSWORD" >>"$CREDENTIALS_FILE"
     echo >>"$CREDENTIALS_FILE"
-    echo "BASIC AUTH USERNAME: $ANGIE_AUTH_USER" >>"$CREDENTIALS_FILE"
-    echo "BASIC AUTH PASSWORD: $ANGIE_AUTH_PASSWORD" >>"$CREDENTIALS_FILE"
+    echo "BASIC AUTH USERNAME: $BASIC_AUTH_USER" >>"$CREDENTIALS_FILE"
+    echo "BASIC AUTH PASSWORD: $BASIC_AUTH_PASSWORD" >>"$CREDENTIALS_FILE"
     echo >>"$CREDENTIALS_FILE"
 
     chmod 600 "$CREDENTIALS_FILE"
@@ -63,8 +63,8 @@ display_full_auth_results() {
         print_empty_line
     fi
 
-    print_text_line "$(t results_basic_auth_login) $ANGIE_AUTH_USER"
-    print_text_line "$(t results_basic_auth_password) $ANGIE_AUTH_PASSWORD"
+    print_text_line "$(t results_basic_auth_login) $BASIC_AUTH_USER"
+    print_text_line "$(t results_basic_auth_password) $BASIC_AUTH_PASSWORD"
     print_empty_line
     print_text_line "$(t results_remnawave_admin_login) $SUPERADMIN_USERNAME"
     print_text_line "$(t results_remnawave_admin_password) $SUPERADMIN_PASSWORD"

@@ -231,7 +231,7 @@ prepare_installation() {
         return 1
     fi
 
-    mkdir -p "$REMNAWAVE_DIR/angie"
+    mkdir -p "$REMNAWAVE_DIR"
     cd "$REMNAWAVE_DIR"
     return 0
 }

@@ -157,7 +157,7 @@ TRANSLATIONS_RU[removal_confirm_continue]="Для продолжения нео�
 TRANSLATIONS_RU[removal_complete_success]="Remnawave был полностью удален из вашей системы. Нажмите любую клавишу для продолжения..."
 TRANSLATIONS_RU[removal_previous_success]="Предыдущая установка удалена."
 TRANSLATIONS_RU[removal_no_installation]="Установка Remnawave не обнаружена в этой системе."
-TRANSLATIONS_RU[removal_keep_angie_data]="✓ Данные Angie (сертификаты) будут сохранены."
+TRANSLATIONS_RU[removal_keep_web_server_data]="✓ Данные веб-сервера (сертификаты) будут сохранены."
 
 # Restart
 TRANSLATIONS_RU[restart_panel_dir_not_found]="Ошибка: директория панели не найдена в /opt/remnawave!"
@@ -442,25 +442,31 @@ TRANSLATIONS_RU[selfsteal_installation_stopped]="Установка остано
 TRANSLATIONS_RU[selfsteal_domain_info]="• Домен:"
 TRANSLATIONS_RU[selfsteal_directory_info]="• Директория:"
 
+# Web server selection
+TRANSLATIONS_RU[web_server_title]="Выберите веб-сервер:"
+TRANSLATIONS_RU[web_server_angie_desc]="Встроенный ACME, страницы ошибок как у стокового nginx"
+TRANSLATIONS_RU[web_server_caddy_desc]="Автоматический HTTPS, default_sni указывает на selfsteal-домен"
+TRANSLATIONS_RU[caddy_hash_password_failed]="Не удалось получить хеш пароля Basic Auth через Caddy"
+
 # Node VLESS transport
-TRANSLATIONS_RU[node_vless_mode_title]="Для какого VLESS настроить Angie?"
+TRANSLATIONS_RU[node_vless_mode_title]="Для какого VLESS настроить веб-сервер?"
 TRANSLATIONS_RU[node_vless_mode_reality]="REALITY"
-TRANSLATIONS_RU[node_vless_mode_reality_desc]="Angie отдаёт TLS на 127.0.0.1:9443 со своим сертификатом, Xray использует его как target для REALITY"
+TRANSLATIONS_RU[node_vless_mode_reality_desc]="Веб-сервер отдаёт TLS на 127.0.0.1:9443 со своим сертификатом, Xray использует его как target для REALITY"
 TRANSLATIONS_RU[node_vless_mode_tls]="TLS"
-TRANSLATIONS_RU[node_vless_mode_tls_desc]="Xray сам отдаёт TLS на порту 443 с сертификатом от Angie и делает fallback в Angie на 127.0.0.1:9443 по обычному HTTP"
-TRANSLATIONS_RU[node_tls_certificate_missing]="Без сертификата Xray не запустит inbound с TLS. Когда Angie его выпустит, перезапустите ноду: cd /opt/remnanode && docker compose restart"
+TRANSLATIONS_RU[node_vless_mode_tls_desc]="Xray сам отдаёт TLS на порту 443 с сертификатом от веб-сервера и делает fallback в него на 127.0.0.1:9443 по обычному HTTP"
+TRANSLATIONS_RU[node_tls_certificate_missing]="Без сертификата Xray не запустит inbound с TLS. Когда веб-сервер его выпустит, перезапустите ноду: cd /opt/remnanode && docker compose restart"
 TRANSLATIONS_RU[node_tls_profile_title]="Inbound для профиля конфигурации в панели (VLESS TLS):"
 TRANSLATIONS_RU[node_tls_profile_hint]="Пути указаны внутри контейнера remnanode, том с сертификатами уже подключён. Клиентов и flow добавьте в панели по необходимости."
 TRANSLATIONS_RU[node_tls_profile_host]="В хосте панели укажите security TLS и SNI:"
 
-# Angie socket and certificates
-TRANSLATIONS_RU[waiting_for_angie]="Ожидание готовности Angie..."
-TRANSLATIONS_RU[error_angie_timeout]="Превышено время ожидания Angie. Возможно, Angie не запустился."
-TRANSLATIONS_RU[angie_ready]="Angie готов"
+# Web server and certificates
+TRANSLATIONS_RU[waiting_for_web_server]="Ожидание готовности веб-сервера..."
+TRANSLATIONS_RU[error_web_server_timeout]="Превышено время ожидания веб-сервера. Возможно, он не запустился."
+TRANSLATIONS_RU[web_server_ready]="Веб-сервер готов"
 TRANSLATIONS_RU[waiting_for_certificates]="Ожидание сертификатов Let's Encrypt..."
 TRANSLATIONS_RU[certificates_ready]="Сертификаты выпущены, обновление автоматическое"
 TRANSLATIONS_RU[certificates_timeout]="Сертификаты пока не выпущены:"
-TRANSLATIONS_RU[certificates_timeout_hint]="Проверьте DNS-записи и доступность порта 80. Angie повторяет попытку каждые 15 минут. Логи:"
+TRANSLATIONS_RU[certificates_timeout_hint]="Проверьте DNS-записи и доступность порта 80. Веб-сервер повторяет попытки сам. Логи:"
 
 # WARP integration
 TRANSLATIONS_RU[warp_title]="Настройка WARP интеграции"

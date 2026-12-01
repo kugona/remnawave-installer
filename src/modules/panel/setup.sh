@@ -76,6 +76,8 @@ install_panel_only() {
         return 1
     fi
 
+    select_web_server
+
     # Generate secrets
     generate_secrets_panel_only $auth_type
 
@@ -92,12 +94,13 @@ install_panel_only() {
 
     create_makefile "$REMNAWAVE_DIR"
 
-    # Setup Angie
-    setup_angie_panel_only $auth_type
+    if ! setup_web_server_panel_only $auth_type; then
+        return 1
+    fi
 
     start_panel
-    start_angie
-    wait_for_angie_certificates "$REMNAWAVE_DIR/angie" "panel" "subscription"
+    start_web_server
+    wait_for_panel_certificates false
 
     # Register user and configure VLESS
     register_panel_user
