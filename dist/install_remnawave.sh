@@ -4271,7 +4271,7 @@ write_caddy_snippets() {
 }
 
 (deny) {
-    respond 403
+    respond 401
 }
 
 (subscription) {
@@ -4426,7 +4426,7 @@ write_caddy_tls_fallback_sites() {
         cat <<EOF
 
 (deny) {
-    respond 403
+    respond 401
 }
 
 :80 {
