@@ -264,7 +264,6 @@ show_node_xhttp_inbound() {
       "path": "$XHTTP_PATH",
       "mode": "auto",
       "xPaddingBytes": "100-1000",
-      "xPaddingObfsMode": true,
       "noSSEHeader": false,
       "scMaxEachPostBytes": 1000000,
       "scStreamUpServerSecs": "20-80"
