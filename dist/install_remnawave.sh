@@ -560,10 +560,16 @@ TRANSLATIONS_EN[node_vless_mode_reality]="REALITY"
 TRANSLATIONS_EN[node_vless_mode_reality_desc]="The web server serves TLS on 127.0.0.1:9443 with its own certificate, Xray uses it as the REALITY target"
 TRANSLATIONS_EN[node_vless_mode_tls]="TLS"
 TRANSLATIONS_EN[node_vless_mode_tls_desc]="Xray serves TLS on port 443 with the certificate issued by the web server and falls back to it on 127.0.0.1:9443 over plain HTTP"
+TRANSLATIONS_EN[node_vless_mode_xhttp]="XHTTP"
+TRANSLATIONS_EN[node_vless_mode_xhttp_desc]="The web server serves TLS (HTTP/2) on port 443 and reverse-proxies the secret XHTTP path over h2c to Xray on 127.0.0.1:9443"
 TRANSLATIONS_EN[node_tls_certificate_missing]="Xray cannot start a TLS inbound without the certificate. Once the web server issues it, restart the node: cd /opt/remnanode && docker compose restart"
 TRANSLATIONS_EN[node_tls_profile_title]="Inbound for the panel's config profile (VLESS TLS):"
 TRANSLATIONS_EN[node_tls_profile_hint]="Paths are inside the remnanode container, the certificate volume is already mounted. Add clients and flow in the panel as needed."
 TRANSLATIONS_EN[node_tls_profile_host]="Use security TLS and SNI in the panel host:"
+TRANSLATIONS_EN[node_xhttp_profile_title]="Inbound for the panel's config profile (VLESS XHTTP):"
+TRANSLATIONS_EN[node_xhttp_profile_hint]="Xray listens on 127.0.0.1:9443 behind the web server (h2c). Leave flow empty; add clients in the panel."
+TRANSLATIONS_EN[node_xhttp_profile_host]="In the panel host, set port 443, security TLS, ALPN h2, fingerprint chrome/firefox, and SNI:"
+TRANSLATIONS_EN[node_xhttp_profile_path]="Secret XHTTP path (already configured in the web server):"
 
 TRANSLATIONS_EN[waiting_for_web_server]="Waiting for the web server to be ready..."
 TRANSLATIONS_EN[error_web_server_timeout]="Timeout waiting for the web server. It may have failed to start."
@@ -1076,10 +1082,16 @@ TRANSLATIONS_RU[node_vless_mode_reality]="REALITY"
 TRANSLATIONS_RU[node_vless_mode_reality_desc]="Веб-сервер отдаёт TLS на 127.0.0.1:9443 со своим сертификатом, Xray использует его как target для REALITY"
 TRANSLATIONS_RU[node_vless_mode_tls]="TLS"
 TRANSLATIONS_RU[node_vless_mode_tls_desc]="Xray сам отдаёт TLS на порту 443 с сертификатом от веб-сервера и делает fallback в него на 127.0.0.1:9443 по обычному HTTP"
+TRANSLATIONS_RU[node_vless_mode_xhttp]="XHTTP"
+TRANSLATIONS_RU[node_vless_mode_xhttp_desc]="Веб-сервер принимает TLS (HTTP/2) на порту 443 и проксирует секретный путь XHTTP по h2c на Xray (127.0.0.1:9443)"
 TRANSLATIONS_RU[node_tls_certificate_missing]="Без сертификата Xray не запустит inbound с TLS. Когда веб-сервер его выпустит, перезапустите ноду: cd /opt/remnanode && docker compose restart"
 TRANSLATIONS_RU[node_tls_profile_title]="Inbound для профиля конфигурации в панели (VLESS TLS):"
 TRANSLATIONS_RU[node_tls_profile_hint]="Пути указаны внутри контейнера remnanode, том с сертификатами уже подключён. Клиентов и flow добавьте в панели по необходимости."
 TRANSLATIONS_RU[node_tls_profile_host]="В хосте панели укажите security TLS и SNI:"
+TRANSLATIONS_RU[node_xhttp_profile_title]="Inbound для профиля конфигурации в панели (VLESS XHTTP):"
+TRANSLATIONS_RU[node_xhttp_profile_hint]="Xray слушает на 127.0.0.1:9443 за веб-сервером (h2c). Поле flow оставьте пустым, клиентов добавьте в панели."
+TRANSLATIONS_RU[node_xhttp_profile_host]="В хосте панели укажите порт 443, security TLS, ALPN h2, fingerprint chrome/firefox и SNI:"
+TRANSLATIONS_RU[node_xhttp_profile_path]="Секретный путь XHTTP (уже прописан в конфиге веб-сервера):"
 
 TRANSLATIONS_RU[waiting_for_web_server]="Ожидание готовности веб-сервера..."
 TRANSLATIONS_RU[error_web_server_timeout]="Превышено время ожидания веб-сервера. Возможно, он не запустился."
@@ -1456,11 +1468,12 @@ get_node_dir() {
 
 wait_for_web_server() {
     local max_wait=${1:-30}
+    local port=${2:-$SELFSTEAL_PORT}
     local elapsed=0
 
     show_info "$(t waiting_for_web_server) ($(web_server_title))" "$ORANGE"
 
-    until (exec 3<>"/dev/tcp/127.0.0.1/$SELFSTEAL_PORT") 2>/dev/null; do
+    until (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null; do
         if [ $elapsed -ge $max_wait ]; then
             show_error "$(t error_web_server_timeout)"
             return 1
@@ -3884,6 +3897,34 @@ location / {
 EOF
 }
 
+write_angie_xhttp_snippet() {
+    local dir="$1"
+    local xhttp_path="$2"
+
+    cat >"$dir/snippets/xhttp.conf" <<EOF
+location ^~ $xhttp_path {
+    gzip off;
+    client_max_body_size 0;
+    client_body_timeout 5m;
+
+    grpc_buffer_size 16k;
+    grpc_socket_keepalive on;
+    grpc_read_timeout 315s;
+    grpc_send_timeout 5m;
+
+    grpc_set_header Host \$host;
+    grpc_set_header X-Real-IP \$remote_addr;
+    grpc_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+
+    grpc_pass grpc://127.0.0.1:$SELFSTEAL_PORT;
+}
+
+location / {
+    return 403;
+}
+EOF
+}
+
 write_angie_panel_auth() {
     local dir="$1"
     local auth_type="$2"
@@ -4271,7 +4312,7 @@ write_caddy_snippets() {
 }
 
 (deny) {
-    respond 401
+    respond 403
 }
 
 (subscription) {
@@ -4426,7 +4467,7 @@ write_caddy_tls_fallback_sites() {
         cat <<EOF
 
 (deny) {
-    respond 401
+    respond 403
 }
 
 :80 {
@@ -4445,6 +4486,45 @@ https://$domain:$CADDY_CERT_PORT {
 http://:$SELFSTEAL_PORT {
     bind 127.0.0.1
     import deny
+}
+EOF
+    } >"$caddyfile"
+}
+
+write_caddy_xhttp_sites() {
+    local dir="$1"
+    local domain="$2"
+    local xhttp_path="$3"
+    local caddyfile="$dir/Caddyfile"
+
+    mkdir -p "$dir/conf.d"
+
+    {
+        write_caddy_global_options "direct" ""
+        cat <<EOF
+
+(deny) {
+    respond 403
+}
+
+:80 {
+    import deny
+}
+
+http://$domain {
+    redir https://{host}{uri} permanent
+}
+
+https://$domain {
+    handle $xhttp_path* {
+        reverse_proxy h2c://127.0.0.1:$SELFSTEAL_PORT {
+            flush_interval -1
+        }
+    }
+
+    handle {
+        import deny
+    }
 }
 EOF
     } >"$caddyfile"
@@ -4516,14 +4596,19 @@ setup_caddy_all_in_one() {
 
 setup_caddy_selfsteal() {
     local vless_mode="$1"
+    local xhttp_path="${2:-}"
 
     if [ "$vless_mode" = "tls" ]; then
         write_caddy_tls_fallback_sites "$SELFSTEAL_DIR" "$SELF_STEAL_DOMAIN"
+        write_caddy_docker_compose "$SELFSTEAL_DIR" "xray" "caddy-selfsteal"
+    elif [ "$vless_mode" = "xhttp" ]; then
+        write_caddy_xhttp_sites "$SELFSTEAL_DIR" "$SELF_STEAL_DOMAIN" "$xhttp_path"
+        write_caddy_docker_compose "$SELFSTEAL_DIR" "direct" "caddy-selfsteal"
     else
         write_caddy_sites "$SELFSTEAL_DIR" "xray" "" "$SELF_STEAL_DOMAIN" \
             "$SELF_STEAL_DOMAIN:deny"
+        write_caddy_docker_compose "$SELFSTEAL_DIR" "xray" "caddy-selfsteal"
     fi
-    write_caddy_docker_compose "$SELFSTEAL_DIR" "xray" "caddy-selfsteal"
 }
 
 wait_for_caddy_certificates() {
@@ -6914,15 +6999,20 @@ setup_selfsteal() {
     cd "$SELFSTEAL_DIR"
 
     if [ "$WEB_SERVER" = "caddy" ]; then
-        setup_caddy_selfsteal "$vless_mode"
+        setup_caddy_selfsteal "$vless_mode" "${XHTTP_PATH:-}"
     else
         write_angie_base_config "$SELFSTEAL_DIR"
         if [ "$vless_mode" = "tls" ]; then
             write_angie_tls_fallback_sites "$SELFSTEAL_DIR" "selfsteal" "$SELF_STEAL_DOMAIN"
+            write_angie_docker_compose "$SELFSTEAL_DIR" "xray" "angie-selfsteal"
+        elif [ "$vless_mode" = "xhttp" ]; then
+            write_angie_xhttp_snippet "$SELFSTEAL_DIR" "$XHTTP_PATH"
+            write_angie_sites "$SELFSTEAL_DIR" "direct" "selfsteal:$SELF_STEAL_DOMAIN:xhttp"
+            write_angie_docker_compose "$SELFSTEAL_DIR" "direct" "angie-selfsteal"
         else
             write_angie_sites "$SELFSTEAL_DIR" "xray" "selfsteal:$SELF_STEAL_DOMAIN:deny"
+            write_angie_docker_compose "$SELFSTEAL_DIR" "xray" "angie-selfsteal"
         fi
-        write_angie_docker_compose "$SELFSTEAL_DIR" "xray" "angie-selfsteal"
     fi
 
     if ! start_container "$SELFSTEAL_DIR" "$(web_server_title)"; then
@@ -6960,6 +7050,9 @@ select_node_vless_mode() {
     echo -e "  ${BOLD_GREEN}2)${NC} $(t node_vless_mode_tls)"
     echo -e "     ${YELLOW}$(t node_vless_mode_tls_desc)${NC}"
     echo
+    echo -e "  ${BOLD_GREEN}3)${NC} $(t node_vless_mode_xhttp)"
+    echo -e "     ${YELLOW}$(t node_vless_mode_xhttp_desc)${NC}"
+    echo
 
     while true; do
         read -p "$(echo -e "${ORANGE}$(t main_menu_select_option) ${NC}")" choice
@@ -6970,6 +7063,11 @@ select_node_vless_mode() {
             ;;
         2)
             NODE_VLESS_MODE="tls"
+            break
+            ;;
+        3)
+            NODE_VLESS_MODE="xhttp"
+            XHTTP_PATH="/$(openssl rand -hex 8)"
             break
             ;;
         *)
@@ -7092,8 +7190,13 @@ allow_ufw_node_port_from_panel_ip() {
 }
 
 start_node_and_show_results() {
+    local wait_port="$SELFSTEAL_PORT"
+    if [ "${NODE_VLESS_MODE:-}" = "xhttp" ]; then
+        wait_port="443"
+    fi
+
     # Wait for the web server before starting Node
-    if ! wait_for_web_server 30; then
+    if ! wait_for_web_server 30 "$wait_port"; then
         exit 1
     fi
 
@@ -7151,6 +7254,46 @@ EOF
     echo
 }
 
+show_node_xhttp_inbound() {
+    echo -e "${BOLD_GREEN}$(t node_xhttp_profile_title)${NC}"
+    echo -e "${YELLOW}$(t node_xhttp_profile_hint)${NC}"
+    echo
+    cat <<EOF
+{
+  "tag": "VLESS_XHTTP",
+  "listen": "127.0.0.1",
+  "port": $SELFSTEAL_PORT,
+  "protocol": "vless",
+  "settings": {
+    "clients": [],
+    "decryption": "none"
+  },
+  "sniffing": {
+    "enabled": true,
+    "destOverride": ["http", "tls", "quic"]
+  },
+  "streamSettings": {
+    "network": "xhttp",
+    "security": "none",
+    "xhttpSettings": {
+      "host": "$SELF_STEAL_DOMAIN",
+      "path": "$XHTTP_PATH",
+      "mode": "auto",
+      "xPaddingBytes": "100-1000",
+      "xPaddingObfsMode": true,
+      "noSSEHeader": false,
+      "scMaxEachPostBytes": 1000000,
+      "scStreamUpServerSecs": "20-80"
+    }
+  }
+}
+EOF
+    echo
+    echo -e "${YELLOW}$(t node_xhttp_profile_host) ${BOLD_GREEN}$SELF_STEAL_DOMAIN${NC}"
+    echo -e "${YELLOW}$(t node_xhttp_profile_path) ${BOLD_GREEN}$XHTTP_PATH${NC}"
+    echo
+}
+
 setup_node() {
     clear
 
@@ -7186,12 +7329,15 @@ setup_node() {
 
     if [ "$NODE_VLESS_MODE" = "tls" ]; then
         show_node_tls_inbound
+    elif [ "$NODE_VLESS_MODE" = "xhttp" ]; then
+        show_node_xhttp_inbound
     fi
 
     unset CERTIFICATE
     unset NODE_PORT
     unset SELF_STEAL_DOMAIN
     unset NODE_VLESS_MODE
+    unset XHTTP_PATH
     unset WEB_SERVER
 
     echo -e "\n${BOLD_GREEN}$(t node_press_enter_return)${NC}"

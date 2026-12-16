@@ -12,6 +12,9 @@ select_node_vless_mode() {
     echo -e "  ${BOLD_GREEN}2)${NC} $(t node_vless_mode_tls)"
     echo -e "     ${YELLOW}$(t node_vless_mode_tls_desc)${NC}"
     echo
+    echo -e "  ${BOLD_GREEN}3)${NC} $(t node_vless_mode_xhttp)"
+    echo -e "     ${YELLOW}$(t node_vless_mode_xhttp_desc)${NC}"
+    echo
 
     while true; do
         read -p "$(echo -e "${ORANGE}$(t main_menu_select_option) ${NC}")" choice
@@ -22,6 +25,11 @@ select_node_vless_mode() {
             ;;
         2)
             NODE_VLESS_MODE="tls"
+            break
+            ;;
+        3)
+            NODE_VLESS_MODE="xhttp"
+            XHTTP_PATH="/$(openssl rand -hex 8)"
             break
             ;;
         *)
@@ -147,8 +155,13 @@ allow_ufw_node_port_from_panel_ip() {
 
 # Start node container and show results
 start_node_and_show_results() {
+    local wait_port="$SELFSTEAL_PORT"
+    if [ "${NODE_VLESS_MODE:-}" = "xhttp" ]; then
+        wait_port="443"
+    fi
+
     # Wait for the web server before starting Node
-    if ! wait_for_web_server 30; then
+    if ! wait_for_web_server 30 "$wait_port"; then
         exit 1
     fi
 
@@ -207,6 +220,47 @@ EOF
     echo
 }
 
+# Print the inbound to use in the panel's config profile for a VLESS XHTTP node
+show_node_xhttp_inbound() {
+    echo -e "${BOLD_GREEN}$(t node_xhttp_profile_title)${NC}"
+    echo -e "${YELLOW}$(t node_xhttp_profile_hint)${NC}"
+    echo
+    cat <<EOF
+{
+  "tag": "VLESS_XHTTP",
+  "listen": "127.0.0.1",
+  "port": $SELFSTEAL_PORT,
+  "protocol": "vless",
+  "settings": {
+    "clients": [],
+    "decryption": "none"
+  },
+  "sniffing": {
+    "enabled": true,
+    "destOverride": ["http", "tls", "quic"]
+  },
+  "streamSettings": {
+    "network": "xhttp",
+    "security": "none",
+    "xhttpSettings": {
+      "host": "$SELF_STEAL_DOMAIN",
+      "path": "$XHTTP_PATH",
+      "mode": "auto",
+      "xPaddingBytes": "100-1000",
+      "xPaddingObfsMode": true,
+      "noSSEHeader": false,
+      "scMaxEachPostBytes": 1000000,
+      "scStreamUpServerSecs": "20-80"
+    }
+  }
+}
+EOF
+    echo
+    echo -e "${YELLOW}$(t node_xhttp_profile_host) ${BOLD_GREEN}$SELF_STEAL_DOMAIN${NC}"
+    echo -e "${YELLOW}$(t node_xhttp_profile_path) ${BOLD_GREEN}$XHTTP_PATH${NC}"
+    echo
+}
+
 setup_node() {
     clear
 
@@ -242,12 +296,15 @@ setup_node() {
 
     if [ "$NODE_VLESS_MODE" = "tls" ]; then
         show_node_tls_inbound
+    elif [ "$NODE_VLESS_MODE" = "xhttp" ]; then
+        show_node_xhttp_inbound
     fi
 
     unset CERTIFICATE
     unset NODE_PORT
     unset SELF_STEAL_DOMAIN
     unset NODE_VLESS_MODE
+    unset XHTTP_PATH
     unset WEB_SERVER
 
     echo -e "\n${BOLD_GREEN}$(t node_press_enter_return)${NC}"

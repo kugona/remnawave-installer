@@ -27,14 +27,15 @@ get_node_dir() {
     fi
 }
 
-# Wait for the web server to accept the Xray fallback
+# Wait for the web server to accept connections (fallback port by default, or 443 for XHTTP)
 wait_for_web_server() {
     local max_wait=${1:-30}
+    local port=${2:-$SELFSTEAL_PORT}
     local elapsed=0
 
     show_info "$(t waiting_for_web_server) ($(web_server_title))" "$ORANGE"
 
-    until (exec 3<>"/dev/tcp/127.0.0.1/$SELFSTEAL_PORT") 2>/dev/null; do
+    until (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null; do
         if [ $elapsed -ge $max_wait ]; then
             show_error "$(t error_web_server_timeout)"
             return 1

@@ -260,6 +260,47 @@ EOF
     } >"$caddyfile"
 }
 
+# Write the Caddyfile for a VLESS XHTTP node: Caddy owns port 443 with automatic TLS
+# and reverse-proxies the secret XHTTP path over h2c to Xray on 127.0.0.1:$SELFSTEAL_PORT.
+write_caddy_xhttp_sites() {
+    local dir="$1"
+    local domain="$2"
+    local xhttp_path="$3"
+    local caddyfile="$dir/Caddyfile"
+
+    mkdir -p "$dir/conf.d"
+
+    {
+        write_caddy_global_options "direct" ""
+        cat <<EOF
+
+(deny) {
+    respond 403
+}
+
+:80 {
+    import deny
+}
+
+http://$domain {
+    redir https://{host}{uri} permanent
+}
+
+https://$domain {
+    handle $xhttp_path* {
+        reverse_proxy h2c://127.0.0.1:$SELFSTEAL_PORT {
+            flush_interval -1
+        }
+    }
+
+    handle {
+        import deny
+    }
+}
+EOF
+    } >"$caddyfile"
+}
+
 write_caddy_docker_compose() {
     local dir="$1"
     local mode="$2"
@@ -327,17 +368,22 @@ setup_caddy_all_in_one() {
     write_caddy_docker_compose "$dir" "xray" "caddy-remnawave"
 }
 
-# Setting up Caddy for a node: REALITY target or VLESS TLS fallback
+# Setting up Caddy for a node: REALITY target, VLESS TLS fallback, or XHTTP reverse proxy
 setup_caddy_selfsteal() {
     local vless_mode="$1"
+    local xhttp_path="${2:-}"
 
     if [ "$vless_mode" = "tls" ]; then
         write_caddy_tls_fallback_sites "$SELFSTEAL_DIR" "$SELF_STEAL_DOMAIN"
+        write_caddy_docker_compose "$SELFSTEAL_DIR" "xray" "caddy-selfsteal"
+    elif [ "$vless_mode" = "xhttp" ]; then
+        write_caddy_xhttp_sites "$SELFSTEAL_DIR" "$SELF_STEAL_DOMAIN" "$xhttp_path"
+        write_caddy_docker_compose "$SELFSTEAL_DIR" "direct" "caddy-selfsteal"
     else
         write_caddy_sites "$SELFSTEAL_DIR" "xray" "" "$SELF_STEAL_DOMAIN" \
             "$SELF_STEAL_DOMAIN:deny"
+        write_caddy_docker_compose "$SELFSTEAL_DIR" "xray" "caddy-selfsteal"
     fi
-    write_caddy_docker_compose "$SELFSTEAL_DIR" "xray" "caddy-selfsteal"
 }
 
 # Wait for the first issuance. Caddy keeps retrying on its own, so a timeout (usually

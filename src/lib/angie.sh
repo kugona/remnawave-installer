@@ -165,6 +165,36 @@ location / {
 EOF
 }
 
+# Reverse proxy a secret XHTTP path over h2c (gRPC module) to Xray on 127.0.0.1:$SELFSTEAL_PORT.
+# Every other path returns 403 with a stock nginx error page.
+write_angie_xhttp_snippet() {
+    local dir="$1"
+    local xhttp_path="$2"
+
+    cat >"$dir/snippets/xhttp.conf" <<EOF
+location ^~ $xhttp_path {
+    gzip off;
+    client_max_body_size 0;
+    client_body_timeout 5m;
+
+    grpc_buffer_size 16k;
+    grpc_socket_keepalive on;
+    grpc_read_timeout 315s;
+    grpc_send_timeout 5m;
+
+    grpc_set_header Host \$host;
+    grpc_set_header X-Real-IP \$remote_addr;
+    grpc_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+
+    grpc_pass grpc://127.0.0.1:$SELFSTEAL_PORT;
+}
+
+location / {
+    return 403;
+}
+EOF
+}
+
 # Protect the panel according to the chosen auth type:
 #   cookie - 403 until the secret link has been opened once
 #   full   - 401 until the Basic Auth credentials have been entered once
