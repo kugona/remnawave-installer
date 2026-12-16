@@ -155,13 +155,8 @@ allow_ufw_node_port_from_panel_ip() {
 
 # Start node container and show results
 start_node_and_show_results() {
-    local wait_port="$SELFSTEAL_PORT"
-    if [ "${NODE_VLESS_MODE:-}" = "xhttp" ]; then
-        wait_port="443"
-    fi
-
     # Wait for the web server before starting Node
-    if ! wait_for_web_server 30 "$wait_port"; then
+    if ! wait_for_web_server 30; then
         exit 1
     fi
 
@@ -220,16 +215,25 @@ EOF
     echo
 }
 
-# Print the inbound to use in the panel's config profile for a VLESS XHTTP node
+# Print the inbound to use in the panel's config profile for a VLESS XHTTP + REALITY node
 show_node_xhttp_inbound() {
+    local private_key="<PRIVATE_KEY>"
+    local public_key=""
+    local keys_result=""
+    if keys_result=$(generate_vless_keys 2>/dev/null) && [ -n "$keys_result" ]; then
+        private_key="${keys_result%%:*}"
+        public_key="${keys_result#*:}"
+    fi
+    local short_id
+    short_id=$(openssl rand -hex 8)
+
     echo -e "${BOLD_GREEN}$(t node_xhttp_profile_title)${NC}"
     echo -e "${YELLOW}$(t node_xhttp_profile_hint)${NC}"
     echo
     cat <<EOF
 {
-  "tag": "VLESS_XHTTP",
-  "listen": "127.0.0.1",
-  "port": $SELFSTEAL_PORT,
+  "tag": "VLESS_XHTTP_REALITY",
+  "port": 443,
   "protocol": "vless",
   "settings": {
     "clients": [],
@@ -241,7 +245,20 @@ show_node_xhttp_inbound() {
   },
   "streamSettings": {
     "network": "xhttp",
-    "security": "none",
+    "security": "reality",
+    "realitySettings": {
+      "show": false,
+      "target": "127.0.0.1:$SELFSTEAL_PORT",
+      "xver": 0,
+      "minClientVer": "0.0.0",
+      "serverNames": [
+        "$SELF_STEAL_DOMAIN"
+      ],
+      "privateKey": "$private_key",
+      "shortIds": [
+        "$short_id"
+      ]
+    },
     "xhttpSettings": {
       "host": "$SELF_STEAL_DOMAIN",
       "path": "$XHTTP_PATH",
@@ -257,6 +274,10 @@ show_node_xhttp_inbound() {
 EOF
     echo
     echo -e "${YELLOW}$(t node_xhttp_profile_host) ${BOLD_GREEN}$SELF_STEAL_DOMAIN${NC}"
+    if [ -n "$public_key" ]; then
+        echo -e "${YELLOW}$(t node_xhttp_profile_pbk) ${BOLD_GREEN}$public_key${NC}"
+    fi
+    echo -e "${YELLOW}$(t node_xhttp_profile_sid) ${BOLD_GREEN}$short_id${NC}"
     echo -e "${YELLOW}$(t node_xhttp_profile_path) ${BOLD_GREEN}$XHTTP_PATH${NC}"
     echo
 }

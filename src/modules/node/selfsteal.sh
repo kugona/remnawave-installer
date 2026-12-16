@@ -6,8 +6,8 @@
 
 # SELFSTEAL_PORT is defined in constants.sh
 
-# vless_mode - reality (web server serves TLS for REALITY), tls (Xray serves TLS itself),
-#              or xhttp (web server owns port 443 and reverse-proxies XHTTP to 127.0.0.1:$SELFSTEAL_PORT)
+# vless_mode - reality or xhttp (web server serves TLS+H2 on 127.0.0.1:$SELFSTEAL_PORT as REALITY target)
+#              or tls (Xray serves TLS itself and falls back to plain HTTP)
 setup_selfsteal() {
     local vless_mode="${1:-reality}"
 
@@ -15,20 +15,15 @@ setup_selfsteal() {
     cd "$SELFSTEAL_DIR"
 
     if [ "$WEB_SERVER" = "caddy" ]; then
-        setup_caddy_selfsteal "$vless_mode" "${XHTTP_PATH:-}"
+        setup_caddy_selfsteal "$vless_mode"
     else
         write_angie_base_config "$SELFSTEAL_DIR"
         if [ "$vless_mode" = "tls" ]; then
             write_angie_tls_fallback_sites "$SELFSTEAL_DIR" "selfsteal" "$SELF_STEAL_DOMAIN"
-            write_angie_docker_compose "$SELFSTEAL_DIR" "xray" "angie-selfsteal"
-        elif [ "$vless_mode" = "xhttp" ]; then
-            write_angie_xhttp_snippet "$SELFSTEAL_DIR" "$XHTTP_PATH"
-            write_angie_sites "$SELFSTEAL_DIR" "direct" "selfsteal:$SELF_STEAL_DOMAIN:xhttp"
-            write_angie_docker_compose "$SELFSTEAL_DIR" "direct" "angie-selfsteal"
         else
             write_angie_sites "$SELFSTEAL_DIR" "xray" "selfsteal:$SELF_STEAL_DOMAIN:deny"
-            write_angie_docker_compose "$SELFSTEAL_DIR" "xray" "angie-selfsteal"
         fi
+        write_angie_docker_compose "$SELFSTEAL_DIR" "xray" "angie-selfsteal"
     fi
 
     if ! start_container "$SELFSTEAL_DIR" "$(web_server_title)"; then
