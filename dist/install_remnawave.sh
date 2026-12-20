@@ -589,6 +589,7 @@ TRANSLATIONS_EN[nginx_certbot_installed]="Certbot installed"
 TRANSLATIONS_EN[nginx_certbot_install_failed]="Failed to install certbot"
 TRANSLATIONS_EN[nginx_config_test_failed]="Nginx configuration test failed"
 TRANSLATIONS_EN[nginx_certbot_retry_hint]="Check DNS records and port 80, then issue the certificate and enable HTTPS config:"
+TRANSLATIONS_EN[nginx_certbot_retry_prompt]="Certificate issuance failed. Retry issuing the Let's Encrypt certificate now?"
 TRANSLATIONS_EN[nginx_site_directory_info]="• Decoy site directory:"
 TRANSLATIONS_EN[xhttp_sysctl_prompt]="Apply kernel sysctl tuning (99-xhttp-sysctl.conf: BBR, buffers, tcp_mtu_probing)?"
 TRANSLATIONS_EN[xhttp_sysctl_applied]="Sysctl profile /etc/sysctl.d/99-xhttp-sysctl.conf applied"
@@ -1131,6 +1132,7 @@ TRANSLATIONS_RU[nginx_certbot_installed]="Certbot установлен"
 TRANSLATIONS_RU[nginx_certbot_install_failed]="Не удалось установить certbot"
 TRANSLATIONS_RU[nginx_config_test_failed]="Проверка конфигурации Nginx завершилась с ошибкой"
 TRANSLATIONS_RU[nginx_certbot_retry_hint]="Проверьте DNS-записи и доступность порта 80, затем выпустите сертификат и включите HTTPS-конфиг:"
+TRANSLATIONS_RU[nginx_certbot_retry_prompt]="Не удалось выпустить сертификат. Повторить попытку получения сертификата Let's Encrypt сейчас?"
 TRANSLATIONS_RU[nginx_site_directory_info]="• Директория сайта-заглушки:"
 TRANSLATIONS_RU[xhttp_sysctl_prompt]="Применить sysctl-профиль (99-xhttp-sysctl.conf: BBR, буферы, tcp_mtu_probing)?"
 TRANSLATIONS_RU[xhttp_sysctl_applied]="Профиль sysctl /etc/sysctl.d/99-xhttp-sysctl.conf применён"
@@ -4875,27 +4877,55 @@ EOF
     fi
 }
 
+install_nginx_certbot_deploy_hook() {
+    local hook_dir="/etc/letsencrypt/renewal-hooks/deploy"
+    local hook_file="$hook_dir/reload-nginx-selfsteal.sh"
+
+    mkdir -p "$hook_dir"
+    sed 's/^    //' >"$hook_file" <<'EOF'
+    #!/bin/bash
+    if docker ps --format '{{.Names}}' 2>/dev/null | grep -q '^nginx-selfsteal$'; then
+        docker exec nginx-selfsteal nginx -s reload >/dev/null 2>&1 || true
+    fi
+EOF
+    chmod +x "$hook_file"
+}
+
 issue_nginx_xhttp_certificate() {
     local domain="$1"
     local cert_dir="/etc/letsencrypt/live/$domain"
-    local deploy_hook="docker exec nginx-selfsteal nginx -s reload"
+    local certbot_log
+
+    install_nginx_certbot_deploy_hook
+    systemctl enable --now certbot.timer >/dev/null 2>&1 || true
 
     if [ -s "$cert_dir/fullchain.pem" ] && [ -s "$cert_dir/privkey.pem" ]; then
         show_success "$(t certificates_ready)"
         return 0
     fi
 
-    show_info "$(t waiting_for_certificates)" "$ORANGE"
-    if certbot certonly --webroot -w "$NGINX_CERTBOT_DIR" \
-        --non-interactive --agree-tos --register-unsafely-without-email \
-        --deploy-hook "$deploy_hook" \
-        -d "$domain" >/dev/null 2>&1; then
-        systemctl enable --now certbot.timer >/dev/null 2>&1 || true
-        show_success "$(t certificates_ready)"
-        return 0
-    fi
+    while true; do
+        show_info "$(t waiting_for_certificates) ($domain)" "$ORANGE"
+        certbot_log=$(mktemp /tmp/certbot-XXXX.log)
+        if certbot certonly --webroot -w "$NGINX_CERTBOT_DIR" \
+            --cert-name "$domain" \
+            --non-interactive --agree-tos --register-unsafely-without-email \
+            -d "$domain" >"$certbot_log" 2>&1 &&
+            [ -s "$cert_dir/fullchain.pem" ] && [ -s "$cert_dir/privkey.pem" ]; then
+            rm -f "$certbot_log"
+            show_success "$(t certificates_ready)"
+            return 0
+        fi
 
-    return 1
+        show_warning "$(t certificates_timeout) $domain"
+        tail -n 15 "$certbot_log" >&2 || true
+        rm -f "$certbot_log"
+        echo
+
+        if ! prompt_yes_no "$(t nginx_certbot_retry_prompt)" "$ORANGE"; then
+            return 1
+        fi
+    done
 }
 
 setup_nginx_xhttp_selfsteal() {
@@ -4912,6 +4942,8 @@ setup_nginx_xhttp_selfsteal() {
     write_nginx_docker_compose "$SELFSTEAL_DIR" "nginx-selfsteal"
 
     if [ -s "$cert_dir/fullchain.pem" ] && [ -s "$cert_dir/privkey.pem" ]; then
+        install_nginx_certbot_deploy_hook
+        systemctl enable --now certbot.timer >/dev/null 2>&1 || true
         write_nginx_xhttp_site "$SELFSTEAL_DIR/conf.d/xhttp.conf" "$SELF_STEAL_DOMAIN" "$XHTTP_PATH"
         if ! start_container "$SELFSTEAL_DIR" "Nginx"; then
             show_error "$(t selfsteal_installation_stopped)"
@@ -4942,9 +4974,8 @@ setup_nginx_xhttp_selfsteal() {
             fi
         else
             write_nginx_xhttp_site "$SELFSTEAL_DIR/conf.d/xhttp.conf.pending" "$SELF_STEAL_DOMAIN" "$XHTTP_PATH"
-            show_warning "$(t certificates_timeout) $SELF_STEAL_DOMAIN"
             show_warning "$(t nginx_certbot_retry_hint)"
-            echo -e "${YELLOW}certbot certonly --webroot -w $NGINX_CERTBOT_DIR --non-interactive --agree-tos --register-unsafely-without-email --deploy-hook \"docker exec nginx-selfsteal nginx -s reload\" -d $SELF_STEAL_DOMAIN && mv $SELFSTEAL_DIR/conf.d/xhttp.conf.pending $SELFSTEAL_DIR/conf.d/xhttp.conf && docker exec nginx-selfsteal nginx -s reload${NC}"
+            echo -e "${YELLOW}certbot certonly --webroot -w $NGINX_CERTBOT_DIR --cert-name $SELF_STEAL_DOMAIN --non-interactive --agree-tos --register-unsafely-without-email -d $SELF_STEAL_DOMAIN && mv $SELFSTEAL_DIR/conf.d/xhttp.conf.pending $SELFSTEAL_DIR/conf.d/xhttp.conf && docker exec nginx-selfsteal nginx -s reload${NC}"
             echo
         fi
     fi
