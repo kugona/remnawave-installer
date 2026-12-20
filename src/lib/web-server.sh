@@ -37,6 +37,8 @@ select_web_server() {
 web_server_title() {
     if [ "$WEB_SERVER" = "caddy" ]; then
         echo "Caddy"
+    elif [ "$WEB_SERVER" = "nginx" ]; then
+        echo "Nginx"
     else
         echo "Angie"
     fi

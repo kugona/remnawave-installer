@@ -7,12 +7,18 @@
 # SELFSTEAL_PORT is defined in constants.sh
 
 # vless_mode - reality or xhttp (web server serves TLS+H2 on 127.0.0.1:$SELFSTEAL_PORT as REALITY target)
-#              or tls (Xray serves TLS itself and falls back to plain HTTP)
+#              tls (Xray serves TLS itself and falls back to plain HTTP)
+#              or xhttp-nginx (Nginx serves TLS 1.3 + HTTP/2 on port 443 and proxies XHTTP to Xray UDS)
 setup_selfsteal() {
     local vless_mode="${1:-reality}"
 
     mkdir -p "$SELFSTEAL_DIR"
     cd "$SELFSTEAL_DIR"
+
+    if [ "$vless_mode" = "xhttp-nginx" ]; then
+        setup_nginx_xhttp_selfsteal
+        return
+    fi
 
     if [ "$WEB_SERVER" = "caddy" ]; then
         setup_caddy_selfsteal "$vless_mode"

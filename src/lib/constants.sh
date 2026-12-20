@@ -33,7 +33,7 @@ while [[ $# -gt 0 ]]; do
             INSTALLER_BRANCH="$2"
             shift 2
             ;;
-        --keep-angie-data|--keep-caddy-data)
+        --keep-angie-data|--keep-caddy-data|--keep-nginx-data)
             KEEP_WEB_SERVER_DATA="true"
             shift
             ;;
@@ -131,6 +131,10 @@ CADDY_CERT_DIR="/data/caddy/certificates/acme-v02.api.letsencrypt.org-directory"
 CADDY_NODE_DATA_DIR="/var/lib/caddy"
 # Loopback site that keeps the certificate Xray serves on a VLESS TLS node
 CADDY_CERT_PORT="9444"
+
+NGINX_IMAGE="nginx:stable-trixie"
+NGINX_SITE_DIR="/var/www/site"
+NGINX_CERTBOT_DIR="/var/www/certbot"
 
 # Legacy directories (will be removed after refactoring)
 SELFSTEAL_DIR="/opt/remnanode/selfsteal"

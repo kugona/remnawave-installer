@@ -31,9 +31,11 @@ MODULES = $(LIB_DIR)/constants.sh \
           $(LIB_DIR)/vless.sh \
           $(LIB_DIR)/angie.sh \
           $(LIB_DIR)/caddy.sh \
+          $(LIB_DIR)/nginx.sh \
           $(LIB_DIR)/web-server.sh \
 		  $(MODULES_DIR)/tools/run-cli.sh \
 		  $(MODULES_DIR)/tools/enable-bbr.sh \
+		  $(MODULES_DIR)/tools/xhttp-sysctl.sh \
 		  $(MODULES_DIR)/tools/show-credentials.sh \
 		  $(MODULES_DIR)/tools/panel-access.sh \
 		  $(MODULES_DIR)/tools/update.sh \

@@ -35,7 +35,7 @@ while [[ $# -gt 0 ]]; do
             INSTALLER_BRANCH="$2"
             shift 2
             ;;
-        --keep-angie-data|--keep-caddy-data)
+        --keep-angie-data|--keep-caddy-data|--keep-nginx-data)
             KEEP_WEB_SERVER_DATA="true"
             shift
             ;;
@@ -119,6 +119,10 @@ CADDY_DATA_VOLUME="remnawave-caddy-ssl-data"
 CADDY_CERT_DIR="/data/caddy/certificates/acme-v02.api.letsencrypt.org-directory"
 CADDY_NODE_DATA_DIR="/var/lib/caddy"
 CADDY_CERT_PORT="9444"
+
+NGINX_IMAGE="nginx:stable-trixie"
+NGINX_SITE_DIR="/var/www/site"
+NGINX_CERTBOT_DIR="/var/www/certbot"
 
 SELFSTEAL_DIR="/opt/remnanode/selfsteal"
 LOCAL_REMNANODE_DIR="$REMNAWAVE_DIR/node"
@@ -562,6 +566,8 @@ TRANSLATIONS_EN[node_vless_mode_tls]="TLS"
 TRANSLATIONS_EN[node_vless_mode_tls_desc]="Xray serves TLS on port 443 with the certificate issued by the web server and falls back to it on 127.0.0.1:9443 over plain HTTP"
 TRANSLATIONS_EN[node_vless_mode_xhttp]="XHTTP (REALITY)"
 TRANSLATIONS_EN[node_vless_mode_xhttp_desc]="The web server serves TLS + HTTP/2 on 127.0.0.1:9443 as the REALITY target, Xray serves VLESS + XHTTP + REALITY on port 443"
+TRANSLATIONS_EN[node_vless_mode_xhttp_nginx]="XHTTP Direct (Nginx TLS)"
+TRANSLATIONS_EN[node_vless_mode_xhttp_nginx_desc]="Nginx terminates TLS 1.3 (X25519MLKEM768) + HTTP/2 on port 443, serves decoy site on / and proxies XHTTP (stream-one) to Xray via Unix socket"
 TRANSLATIONS_EN[node_tls_certificate_missing]="Xray cannot start a TLS inbound without the certificate. Once the web server issues it, restart the node: cd /opt/remnanode && docker compose restart"
 TRANSLATIONS_EN[node_tls_profile_title]="Inbound for the panel's config profile (VLESS TLS):"
 TRANSLATIONS_EN[node_tls_profile_hint]="Paths are inside the remnanode container, the certificate volume is already mounted. Add clients and flow in the panel as needed."
@@ -572,6 +578,22 @@ TRANSLATIONS_EN[node_xhttp_profile_host]="In the panel host, set port 443, secur
 TRANSLATIONS_EN[node_xhttp_profile_pbk]="Public Key (pbk):"
 TRANSLATIONS_EN[node_xhttp_profile_sid]="Short ID (sid):"
 TRANSLATIONS_EN[node_xhttp_profile_path]="XHTTP path:"
+TRANSLATIONS_EN[node_xhttp_nginx_profile_title]="Inbound for the panel's config profile (VLESS XHTTP Direct behind Nginx):"
+TRANSLATIONS_EN[node_xhttp_nginx_profile_hint]="Xray listens on Unix socket /dev/shm/xray-xhttp.sock,0666 behind Nginx TLS 1.3 reverse proxy. Add clients in the panel."
+TRANSLATIONS_EN[node_xhttp_nginx_tcp_note]="Note: if the panel requires port > 0, replace listen/port with 127.0.0.1 / 10080 and update upstream xray_xhttp in /opt/remnanode/selfsteal/conf.d/xhttp.conf to server 127.0.0.1:10080;"
+TRANSLATIONS_EN[node_xhttp_nginx_host_title]="Host settings in Remnawave panel:"
+TRANSLATIONS_EN[node_xhttp_nginx_host_security_warn]="IMPORTANT: set securityLayer to TLS (NOT DEFAULT!), because the inbound uses security: none behind Nginx."
+TRANSLATIONS_EN[node_xhttp_nginx_extra_title]="XHTTP Extra Params (paste into the Host UI field):"
+TRANSLATIONS_EN[nginx_installing_certbot]="Installing certbot for Let's Encrypt certificates..."
+TRANSLATIONS_EN[nginx_certbot_installed]="Certbot installed"
+TRANSLATIONS_EN[nginx_certbot_install_failed]="Failed to install certbot"
+TRANSLATIONS_EN[nginx_config_test_failed]="Nginx configuration test failed"
+TRANSLATIONS_EN[nginx_certbot_retry_hint]="Check DNS records and port 80, then issue the certificate and enable HTTPS config:"
+TRANSLATIONS_EN[nginx_site_directory_info]="• Decoy site directory:"
+TRANSLATIONS_EN[xhttp_sysctl_prompt]="Apply kernel sysctl tuning (99-xhttp-sysctl.conf: BBR, buffers, tcp_mtu_probing)?"
+TRANSLATIONS_EN[xhttp_sysctl_applied]="Sysctl profile /etc/sysctl.d/99-xhttp-sysctl.conf applied"
+TRANSLATIONS_EN[xhttp_sysctl_partial]="Sysctl profile saved to /etc/sysctl.d/99-xhttp-sysctl.conf (some kernel parameters may not be supported on this VPS)"
+TRANSLATIONS_EN[xhttp_sysctl_skipped]="Skipped sysctl tuning (configs/99-xhttp-sysctl.conf is available in the repository)"
 
 TRANSLATIONS_EN[waiting_for_web_server]="Waiting for the web server to be ready..."
 TRANSLATIONS_EN[error_web_server_timeout]="Timeout waiting for the web server. It may have failed to start."
@@ -1086,6 +1108,8 @@ TRANSLATIONS_RU[node_vless_mode_tls]="TLS"
 TRANSLATIONS_RU[node_vless_mode_tls_desc]="Xray сам отдаёт TLS на порту 443 с сертификатом от веб-сервера и делает fallback в него на 127.0.0.1:9443 по обычному HTTP"
 TRANSLATIONS_RU[node_vless_mode_xhttp]="XHTTP (REALITY)"
 TRANSLATIONS_RU[node_vless_mode_xhttp_desc]="Веб-сервер отдаёт TLS + HTTP/2 на 127.0.0.1:9443 как target для REALITY, Xray принимает VLESS + XHTTP + REALITY на порту 443"
+TRANSLATIONS_RU[node_vless_mode_xhttp_nginx]="XHTTP Direct (Nginx TLS)"
+TRANSLATIONS_RU[node_vless_mode_xhttp_nginx_desc]="Nginx терминирует TLS 1.3 (X25519MLKEM768) + HTTP/2 на порту 443, отдаёт заглушку на / и проксирует XHTTP (stream-one) в Xray через Unix-сокет"
 TRANSLATIONS_RU[node_tls_certificate_missing]="Без сертификата Xray не запустит inbound с TLS. Когда веб-сервер его выпустит, перезапустите ноду: cd /opt/remnanode && docker compose restart"
 TRANSLATIONS_RU[node_tls_profile_title]="Inbound для профиля конфигурации в панели (VLESS TLS):"
 TRANSLATIONS_RU[node_tls_profile_hint]="Пути указаны внутри контейнера remnanode, том с сертификатами уже подключён. Клиентов и flow добавьте в панели по необходимости."
@@ -1096,6 +1120,22 @@ TRANSLATIONS_RU[node_xhttp_profile_host]="В хосте панели укажи�
 TRANSLATIONS_RU[node_xhttp_profile_pbk]="Public Key (pbk):"
 TRANSLATIONS_RU[node_xhttp_profile_sid]="Short ID (sid):"
 TRANSLATIONS_RU[node_xhttp_profile_path]="Путь XHTTP:"
+TRANSLATIONS_RU[node_xhttp_nginx_profile_title]="Inbound для профиля конфигурации в панели (VLESS XHTTP Direct за Nginx):"
+TRANSLATIONS_RU[node_xhttp_nginx_profile_hint]="Xray слушает Unix-сокет /dev/shm/xray-xhttp.sock,0666 за reverse proxy Nginx TLS 1.3. Клиентов добавьте в панели."
+TRANSLATIONS_RU[node_xhttp_nginx_tcp_note]="Примечание: если панель требует port > 0, замените listen/port на 127.0.0.1 / 10080, а в /opt/remnanode/selfsteal/conf.d/xhttp.conf в upstream xray_xhttp укажите server 127.0.0.1:10080;"
+TRANSLATIONS_RU[node_xhttp_nginx_host_title]="Настройки Host в панели Remnawave:"
+TRANSLATIONS_RU[node_xhttp_nginx_host_security_warn]="ВАЖНО: обязательно поставьте securityLayer = TLS (НЕ DEFAULT!), так как сам inbound работает за Nginx со security: none."
+TRANSLATIONS_RU[node_xhttp_nginx_extra_title]="XHTTP Extra Params (вставьте в поле Host UI):"
+TRANSLATIONS_RU[nginx_installing_certbot]="Установка certbot для сертификатов Let's Encrypt..."
+TRANSLATIONS_RU[nginx_certbot_installed]="Certbot установлен"
+TRANSLATIONS_RU[nginx_certbot_install_failed]="Не удалось установить certbot"
+TRANSLATIONS_RU[nginx_config_test_failed]="Проверка конфигурации Nginx завершилась с ошибкой"
+TRANSLATIONS_RU[nginx_certbot_retry_hint]="Проверьте DNS-записи и доступность порта 80, затем выпустите сертификат и включите HTTPS-конфиг:"
+TRANSLATIONS_RU[nginx_site_directory_info]="• Директория сайта-заглушки:"
+TRANSLATIONS_RU[xhttp_sysctl_prompt]="Применить sysctl-профиль (99-xhttp-sysctl.conf: BBR, буферы, tcp_mtu_probing)?"
+TRANSLATIONS_RU[xhttp_sysctl_applied]="Профиль sysctl /etc/sysctl.d/99-xhttp-sysctl.conf применён"
+TRANSLATIONS_RU[xhttp_sysctl_partial]="Профиль sysctl сохранён в /etc/sysctl.d/99-xhttp-sysctl.conf (часть параметров ядра может не поддерживаться на этой VPS)"
+TRANSLATIONS_RU[xhttp_sysctl_skipped]="Применение sysctl пропущено (файл configs/99-xhttp-sysctl.conf доступен в репозитории)"
 
 TRANSLATIONS_RU[waiting_for_web_server]="Ожидание готовности веб-сервера..."
 TRANSLATIONS_RU[error_web_server_timeout]="Превышено время ожидания веб-сервера. Возможно, он не запустился."
@@ -1549,7 +1589,7 @@ remove_previous_installation() {
         done
 
         # Force cleanup of remaining containers (if any)
-        local containers=("remnawave-subscription-page" "remnawave" "remnawave-db" "remnawave-redis" "remnanode" "angie-remnawave" "angie-selfsteal" "caddy-remnawave" "remnawave-caddy" "caddy-selfsteal")
+        local containers=("remnawave-subscription-page" "remnawave" "remnawave-db" "remnawave-redis" "remnanode" "angie-remnawave" "angie-selfsteal" "caddy-remnawave" "remnawave-caddy" "caddy-selfsteal" "nginx-selfsteal")
         for container in "${containers[@]}"; do
             if docker ps -a --format '{{.Names}}' | grep -q "^$container$"; then
                 docker stop "$container" >/dev/null 2>&1 && docker rm "$container" >/dev/null 2>&1 &
@@ -4579,6 +4619,346 @@ wait_for_caddy_certificates() {
     done
 }
 
+# Including module: nginx.sh
+
+
+nginx_has_ipv6() {
+    grep -q . /proc/net/if_inet6 2>/dev/null
+}
+
+nginx_http_listens() {
+    local params="$1"
+
+    echo "    listen 80$params;"
+    if nginx_has_ipv6; then
+        echo "    listen [::]:80$params;"
+    fi
+}
+
+nginx_tls_listens() {
+    local params="$1"
+
+    echo "    listen 443 ssl$params;"
+    if nginx_has_ipv6; then
+        echo "    listen [::]:443 ssl$params;"
+    fi
+}
+
+write_nginx_base_config() {
+    local dir="$1"
+
+    mkdir -p "$dir/conf.d"
+
+    cat >"$dir/nginx.conf" <<'EOF'
+user nginx;
+worker_processes auto;
+worker_cpu_affinity auto;
+worker_rlimit_nofile 65535;
+pid /run/nginx.pid;
+error_log /var/log/nginx/error.log warn;
+
+events {
+    worker_connections 16384;
+    multi_accept on;
+    use epoll;
+}
+
+http {
+    include /etc/nginx/mime.types;
+    default_type application/octet-stream;
+
+    server_tokens off;
+    access_log off;
+
+    sendfile on;
+    tcp_nopush on;
+    tcp_nodelay on;
+    reset_timedout_connection on;
+
+    keepalive_timeout 300s;
+    keepalive_requests 10000;
+    client_header_timeout 15s;
+    send_timeout 60s;
+
+    http2_recv_buffer_size 1m;
+
+    types_hash_max_size 2048;
+    server_names_hash_bucket_size 64;
+
+    gzip on;
+    gzip_comp_level 5;
+    gzip_min_length 1024;
+    gzip_types text/plain text/css application/javascript application/json image/svg+xml;
+
+    include /etc/nginx/conf.d/*.conf;
+}
+EOF
+}
+
+write_nginx_acme_bootstrap_site() {
+    local dir="$1"
+
+    cat >"$dir/conf.d/xhttp.conf" <<EOF
+server {
+$(nginx_http_listens " default_server")
+    server_name _;
+
+    location ^~ /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+        default_type "text/plain";
+    }
+
+    location / {
+        return 404;
+    }
+}
+EOF
+}
+
+write_nginx_xhttp_site() {
+    local output_file="$1"
+    local domain="$2"
+    local xhttp_path="$3"
+
+    cat >"$output_file" <<EOF
+upstream xray_xhttp {
+    server unix:/dev/shm/xray-xhttp.sock;
+    keepalive 64;
+    keepalive_requests 10000;
+    keepalive_timeout 600s;
+}
+
+server {
+$(nginx_http_listens " default_server")
+    server_name _;
+
+    location ^~ /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+        default_type "text/plain";
+    }
+
+    location / {
+        return 301 https://\$host\$request_uri;
+    }
+}
+
+server {
+$(nginx_tls_listens " default_server")
+    server_name _;
+
+    ssl_reject_handshake on;
+}
+
+server {
+$(nginx_tls_listens "")
+    http2 on;
+    server_name $domain;
+
+    ssl_certificate     /etc/letsencrypt/live/$domain/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/$domain/privkey.pem;
+    ssl_protocols TLSv1.3;
+    ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;
+    ssl_prefer_server_ciphers off;
+    ssl_session_cache shared:XHTTP_SSL:20m;
+    ssl_session_timeout 1h;
+    ssl_session_tickets off;
+
+    http2_max_concurrent_streams 512;
+    http2_body_preread_size 2m;
+    http2_chunk_size 16k;
+
+    root /var/www/site;
+    index index.html;
+    add_header X-Robots-Tag "noindex, nofollow, noarchive, nosnippet, noimageindex" always;
+
+    location / {
+        try_files \$uri \$uri/ =404;
+    }
+
+    location @stub_404 {
+        return 404;
+    }
+
+    location = $xhttp_path {
+        access_log off;
+
+        if (\$request_method != POST) {
+            return 404;
+        }
+
+        client_max_body_size 0;
+        client_body_timeout 3600s;
+        client_body_buffer_size 2m;
+
+        grpc_pass grpc://xray_xhttp;
+        grpc_set_header Host \$host;
+        grpc_set_header X-Real-IP \$remote_addr;
+        grpc_set_header X-Forwarded-For \$remote_addr;
+        grpc_socket_keepalive on;
+
+        grpc_buffer_size 256k;
+        grpc_read_timeout 3600s;
+        grpc_send_timeout 3600s;
+
+        grpc_intercept_errors on;
+        error_page 400 403 404 405 502 =404 @stub_404;
+    }
+}
+EOF
+}
+
+write_nginx_docker_compose() {
+    local dir="$1"
+    local container="$2"
+
+    cat >"$dir/docker-compose.yml" <<EOF
+services:
+    nginx:
+        image: $NGINX_IMAGE
+        container_name: $container
+        hostname: $container
+        restart: unless-stopped
+        ulimits:
+            nofile:
+                soft: 65535
+                hard: 65535
+        volumes:
+            - ./nginx.conf:/etc/nginx/nginx.conf:ro
+            - ./conf.d:/etc/nginx/conf.d:ro
+            - /dev/shm:/dev/shm
+            - /etc/letsencrypt:/etc/letsencrypt:ro
+            - $NGINX_CERTBOT_DIR:/var/www/certbot:ro
+            - $NGINX_SITE_DIR:/var/www/site:ro
+        network_mode: host
+        logging:
+            driver: 'json-file'
+            options:
+                max-size: '100m'
+                max-file: '5'
+EOF
+
+    create_makefile "$dir"
+}
+
+ensure_certbot_installed() {
+    if command -v certbot >/dev/null 2>&1; then
+        return 0
+    fi
+
+    show_info "$(t nginx_installing_certbot)" "$ORANGE"
+    if ! sudo apt-get update -qq || ! sudo DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a apt-get install -y --no-install-recommends certbot >/dev/null 2>&1; then
+        show_error "$(t nginx_certbot_install_failed)"
+        return 1
+    fi
+    show_success "$(t nginx_certbot_installed)"
+    return 0
+}
+
+ensure_nginx_directories() {
+    mkdir -p /etc/letsencrypt "$NGINX_CERTBOT_DIR" "$NGINX_SITE_DIR"
+    chmod 755 "$NGINX_CERTBOT_DIR" "$NGINX_SITE_DIR"
+
+    if [ ! -f "$NGINX_SITE_DIR/index.html" ]; then
+        cat >"$NGINX_SITE_DIR/index.html" <<'EOF'
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Welcome</title>
+</head>
+<body>
+    <h1>Welcome</h1>
+</body>
+</html>
+EOF
+    fi
+}
+
+issue_nginx_xhttp_certificate() {
+    local domain="$1"
+    local cert_dir="/etc/letsencrypt/live/$domain"
+    local deploy_hook="docker exec nginx-selfsteal nginx -s reload"
+
+    if [ -s "$cert_dir/fullchain.pem" ] && [ -s "$cert_dir/privkey.pem" ]; then
+        show_success "$(t certificates_ready)"
+        return 0
+    fi
+
+    show_info "$(t waiting_for_certificates)" "$ORANGE"
+    if certbot certonly --webroot -w "$NGINX_CERTBOT_DIR" \
+        --non-interactive --agree-tos --register-unsafely-without-email \
+        --deploy-hook "$deploy_hook" \
+        -d "$domain" >/dev/null 2>&1; then
+        systemctl enable --now certbot.timer >/dev/null 2>&1 || true
+        show_success "$(t certificates_ready)"
+        return 0
+    fi
+
+    return 1
+}
+
+setup_nginx_xhttp_selfsteal() {
+    local cert_dir="/etc/letsencrypt/live/$SELF_STEAL_DOMAIN"
+    NGINX_HTTPS_READY=false
+
+    if ! ensure_certbot_installed; then
+        show_error "$(t selfsteal_installation_stopped)"
+        exit 1
+    fi
+
+    ensure_nginx_directories
+    write_nginx_base_config "$SELFSTEAL_DIR"
+    write_nginx_docker_compose "$SELFSTEAL_DIR" "nginx-selfsteal"
+
+    if [ -s "$cert_dir/fullchain.pem" ] && [ -s "$cert_dir/privkey.pem" ]; then
+        write_nginx_xhttp_site "$SELFSTEAL_DIR/conf.d/xhttp.conf" "$SELF_STEAL_DOMAIN" "$XHTTP_PATH"
+        if ! start_container "$SELFSTEAL_DIR" "Nginx"; then
+            show_error "$(t selfsteal_installation_stopped)"
+            exit 1
+        fi
+        show_success "$(t certificates_ready)"
+        NGINX_HTTPS_READY=true
+    else
+        write_nginx_acme_bootstrap_site "$SELFSTEAL_DIR"
+        if ! start_container "$SELFSTEAL_DIR" "Nginx"; then
+            show_error "$(t selfsteal_installation_stopped)"
+            exit 1
+        fi
+
+        if ! wait_for_web_server 15 80; then
+            show_error "$(t selfsteal_installation_stopped)"
+            exit 1
+        fi
+
+        if issue_nginx_xhttp_certificate "$SELF_STEAL_DOMAIN"; then
+            write_nginx_xhttp_site "$SELFSTEAL_DIR/conf.d/xhttp.conf" "$SELF_STEAL_DOMAIN" "$XHTTP_PATH"
+            if docker exec nginx-selfsteal nginx -t >/dev/null 2>&1 && docker exec nginx-selfsteal nginx -s reload >/dev/null 2>&1; then
+                NGINX_HTTPS_READY=true
+            else
+                show_error "$(t nginx_config_test_failed)"
+                docker exec nginx-selfsteal nginx -t || true
+                exit 1
+            fi
+        else
+            write_nginx_xhttp_site "$SELFSTEAL_DIR/conf.d/xhttp.conf.pending" "$SELF_STEAL_DOMAIN" "$XHTTP_PATH"
+            show_warning "$(t certificates_timeout) $SELF_STEAL_DOMAIN"
+            show_warning "$(t nginx_certbot_retry_hint)"
+            echo -e "${YELLOW}certbot certonly --webroot -w $NGINX_CERTBOT_DIR --non-interactive --agree-tos --register-unsafely-without-email --deploy-hook \"docker exec nginx-selfsteal nginx -s reload\" -d $SELF_STEAL_DOMAIN && mv $SELFSTEAL_DIR/conf.d/xhttp.conf.pending $SELFSTEAL_DIR/conf.d/xhttp.conf && docker exec nginx-selfsteal nginx -s reload${NC}"
+            echo
+        fi
+    fi
+
+    WEB_SERVER_STATUS=$(docker compose -f "$SELFSTEAL_DIR/docker-compose.yml" ps --services --filter "status=running" | grep -q "nginx" && echo "running" || echo "stopped")
+
+    if [ "$WEB_SERVER_STATUS" = "running" ]; then
+        echo -e "${LIGHT_GREEN}$(t selfsteal_domain_info) ${BOLD_GREEN}$SELF_STEAL_DOMAIN${NC}"
+        echo -e "${LIGHT_GREEN}$(t selfsteal_directory_info) ${BOLD_GREEN}$SELFSTEAL_DIR${NC}"
+        echo -e "${LIGHT_GREEN}$(t nginx_site_directory_info) ${BOLD_GREEN}$NGINX_SITE_DIR${NC}"
+        echo
+    fi
+}
+
 # Including module: web-server.sh
 
 
@@ -4614,6 +4994,8 @@ select_web_server() {
 web_server_title() {
     if [ "$WEB_SERVER" = "caddy" ]; then
         echo "Caddy"
+    elif [ "$WEB_SERVER" = "nginx" ]; then
+        echo "Nginx"
     else
         echo "Angie"
     fi
@@ -4844,6 +5226,71 @@ toggle_bbr() {
   else
     enable_bbr
   fi
+}
+
+# Including module: xhttp-sysctl.sh
+
+
+apply_xhttp_sysctl() {
+    load_bbr_module
+
+    mkdir -p /etc/sysctl.d
+
+    sed 's/^    //' >/etc/sysctl.d/99-xhttp-sysctl.conf <<'EOF'
+    # ==============================================================================
+    # Kernel sysctl tuning for direct XHTTP/HTTP/2 (RF -> EU)
+    # ==============================================================================
+
+    # BBR + fq
+    net.core.default_qdisc = fq
+    net.ipv4.tcp_congestion_control = bbr
+
+    # Extended socket buffers for high BDP (1 Gbps x 40-80 ms ~ 5-10 MB)
+    net.core.rmem_max = 16777216
+    net.core.wmem_max = 16777216
+    net.core.rmem_default = 262144
+    net.core.wmem_default = 262144
+    net.ipv4.tcp_rmem = 4096 131072 16777216
+    net.ipv4.tcp_wmem = 4096 65536 16777216
+
+    # Do not reset cwnd after idle pause between HTTP/2 frames
+    net.ipv4.tcp_slow_start_after_idle = 0
+
+    # Minimize bufferbloat and latency in HTTP/2 multiplexing (128 KB)
+    net.ipv4.tcp_notsent_lowat = 131072
+
+    # Automatic MTU blackhole probing (helps with large X25519MLKEM768 ClientHello)
+    net.ipv4.tcp_mtu_probing = 1
+
+    # Queue headroom for bursts of concurrent connections
+    net.core.somaxconn = 8192
+    net.core.netdev_max_backlog = 16384
+    net.ipv4.tcp_max_syn_backlog = 8192
+    net.ipv4.tcp_fin_timeout = 15
+    net.ipv4.tcp_tw_reuse = 1
+
+    # TCP keepalive to drop dead mobile clients
+    net.ipv4.tcp_keepalive_time = 60
+    net.ipv4.tcp_keepalive_intvl = 15
+    net.ipv4.tcp_keepalive_probes = 4
+EOF
+
+    if sysctl --system >/dev/null 2>&1; then
+        apply_qdisc_now
+        show_success "$(t xhttp_sysctl_applied)"
+    else
+        sysctl -p /etc/sysctl.d/99-xhttp-sysctl.conf >/dev/null 2>&1 || true
+        apply_qdisc_now
+        show_warning "$(t xhttp_sysctl_partial)"
+    fi
+}
+
+prompt_apply_xhttp_sysctl() {
+    if prompt_yes_no "$(t xhttp_sysctl_prompt)" "$ORANGE"; then
+        apply_xhttp_sysctl
+    else
+        show_info "$(t xhttp_sysctl_skipped)"
+    fi
 }
 
 # Including module: show-credentials.sh
@@ -6930,6 +7377,11 @@ setup_selfsteal() {
     mkdir -p "$SELFSTEAL_DIR"
     cd "$SELFSTEAL_DIR"
 
+    if [ "$vless_mode" = "xhttp-nginx" ]; then
+        setup_nginx_xhttp_selfsteal
+        return
+    fi
+
     if [ "$WEB_SERVER" = "caddy" ]; then
         setup_caddy_selfsteal "$vless_mode"
     else
@@ -6980,6 +7432,9 @@ select_node_vless_mode() {
     echo -e "  ${BOLD_GREEN}3)${NC} $(t node_vless_mode_xhttp)"
     echo -e "     ${YELLOW}$(t node_vless_mode_xhttp_desc)${NC}"
     echo
+    echo -e "  ${BOLD_GREEN}4)${NC} $(t node_vless_mode_xhttp_nginx)"
+    echo -e "     ${YELLOW}$(t node_vless_mode_xhttp_nginx_desc)${NC}"
+    echo
 
     while true; do
         read -p "$(echo -e "${ORANGE}$(t main_menu_select_option) ${NC}")" choice
@@ -6995,6 +7450,12 @@ select_node_vless_mode() {
         3)
             NODE_VLESS_MODE="xhttp"
             XHTTP_PATH="/$(openssl rand -hex 8)"
+            break
+            ;;
+        4)
+            NODE_VLESS_MODE="xhttp-nginx"
+            WEB_SERVER="nginx"
+            XHTTP_PATH="/api/v2/$(openssl rand -hex 8)/"
             break
             ;;
         *)
@@ -7117,8 +7578,17 @@ allow_ufw_node_port_from_panel_ip() {
 }
 
 start_node_and_show_results() {
+    local wait_port="$SELFSTEAL_PORT"
+    if [ "$NODE_VLESS_MODE" = "xhttp-nginx" ]; then
+        if [ "${NGINX_HTTPS_READY:-false}" = "true" ]; then
+            wait_port="443"
+        else
+            wait_port="80"
+        fi
+    fi
+
     # Wait for the web server before starting Node
-    if ! wait_for_web_server 30; then
+    if ! wait_for_web_server 30 "$wait_port"; then
         exit 1
     fi
 
@@ -7241,6 +7711,84 @@ EOF
     echo
 }
 
+show_node_xhttp_nginx_inbound() {
+    echo -e "${BOLD_GREEN}$(t node_xhttp_nginx_profile_title)${NC}"
+    echo -e "${YELLOW}$(t node_xhttp_nginx_profile_hint)${NC}"
+    echo
+    cat <<EOF
+{
+  "tag": "VLESS-XHTTP-DIRECT",
+  "listen": "/dev/shm/xray-xhttp.sock,0666",
+  "port": 0,
+  "protocol": "vless",
+  "settings": {
+    "clients": [],
+    "decryption": "none"
+  },
+  "streamSettings": {
+    "network": "xhttp",
+    "security": "none",
+    "xhttpSettings": {
+      "host": "$SELF_STEAL_DOMAIN",
+      "path": "$XHTTP_PATH",
+      "mode": "stream-one",
+      "xPaddingBytes": "100-500",
+      "noGRPCHeader": true,
+      "noSSEHeader": true,
+      "h2Params": {
+        "MaxConcurrentStreams": 512,
+        "MaxUploadBufferPerConnection": 8388608,
+        "MaxUploadBufferPerStream": 4194304,
+        "MaxReadFrameSize": 65536
+      }
+    },
+    "sockopt": {
+      "trustedXForwardedFor": [
+        "X-Real-IP"
+      ]
+    }
+  },
+  "sniffing": {
+    "enabled": true,
+    "destOverride": [
+      "http",
+      "tls",
+      "quic"
+    ],
+    "routeOnly": true
+  }
+}
+EOF
+    echo
+    echo -e "${YELLOW}$(t node_xhttp_nginx_tcp_note)${NC}"
+    echo
+    echo -e "${BOLD_GREEN}$(t node_xhttp_nginx_host_title)${NC}"
+    echo -e "${YELLOW}$(t node_xhttp_nginx_host_security_warn)${NC}"
+    echo -e "  ${YELLOW}address / sni / host:${NC} ${BOLD_GREEN}$SELF_STEAL_DOMAIN${NC}"
+    echo -e "  ${YELLOW}port:${NC}                 ${BOLD_GREEN}443${NC}"
+    echo -e "  ${YELLOW}path:${NC}                 ${BOLD_GREEN}$XHTTP_PATH${NC}"
+    echo -e "  ${YELLOW}securityLayer:${NC}        ${BOLD_GREEN}TLS${NC}"
+    echo -e "  ${YELLOW}alpn:${NC}                 ${BOLD_GREEN}h2${NC}"
+    echo -e "  ${YELLOW}fingerprint:${NC}          ${BOLD_GREEN}chrome${NC}"
+    echo
+    echo -e "${BOLD_GREEN}$(t node_xhttp_nginx_extra_title)${NC}"
+    cat <<'EOF'
+{
+  "mode": "stream-one",
+  "xPaddingBytes": "100-500",
+  "noGRPCHeader": true,
+  "noSSEHeader": true,
+  "xmux": {
+    "maxConnections": "2-3",
+    "hMaxRequestTimes": "400-800",
+    "hMaxReusableSecs": "1200-2400",
+    "hKeepAlivePeriod": 30
+  }
+}
+EOF
+    echo
+}
+
 setup_node() {
     clear
 
@@ -7257,11 +7805,17 @@ setup_node() {
 
     check_node_ports
 
-    select_web_server
-
     select_node_vless_mode
 
+    if [ "$NODE_VLESS_MODE" != "xhttp-nginx" ]; then
+        select_web_server
+    fi
+
     collect_node_ssl_certificate
+
+    if [ "$NODE_VLESS_MODE" = "xhttp-nginx" ]; then
+        prompt_apply_xhttp_sysctl
+    fi
 
     # Create node docker-compose
     create_node_docker_compose "$CERTIFICATE" "$NODE_VLESS_MODE"
@@ -7278,6 +7832,8 @@ setup_node() {
         show_node_tls_inbound
     elif [ "$NODE_VLESS_MODE" = "xhttp" ]; then
         show_node_xhttp_inbound
+    elif [ "$NODE_VLESS_MODE" = "xhttp-nginx" ]; then
+        show_node_xhttp_nginx_inbound
     fi
 
     unset CERTIFICATE
@@ -7286,6 +7842,7 @@ setup_node() {
     unset NODE_VLESS_MODE
     unset XHTTP_PATH
     unset WEB_SERVER
+    unset NGINX_HTTPS_READY
 
     echo -e "\n${BOLD_GREEN}$(t node_press_enter_return)${NC}"
     read -r

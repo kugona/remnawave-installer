@@ -15,6 +15,9 @@ select_node_vless_mode() {
     echo -e "  ${BOLD_GREEN}3)${NC} $(t node_vless_mode_xhttp)"
     echo -e "     ${YELLOW}$(t node_vless_mode_xhttp_desc)${NC}"
     echo
+    echo -e "  ${BOLD_GREEN}4)${NC} $(t node_vless_mode_xhttp_nginx)"
+    echo -e "     ${YELLOW}$(t node_vless_mode_xhttp_nginx_desc)${NC}"
+    echo
 
     while true; do
         read -p "$(echo -e "${ORANGE}$(t main_menu_select_option) ${NC}")" choice
@@ -30,6 +33,12 @@ select_node_vless_mode() {
         3)
             NODE_VLESS_MODE="xhttp"
             XHTTP_PATH="/$(openssl rand -hex 8)"
+            break
+            ;;
+        4)
+            NODE_VLESS_MODE="xhttp-nginx"
+            WEB_SERVER="nginx"
+            XHTTP_PATH="/api/v2/$(openssl rand -hex 8)/"
             break
             ;;
         *)
@@ -155,8 +164,17 @@ allow_ufw_node_port_from_panel_ip() {
 
 # Start node container and show results
 start_node_and_show_results() {
+    local wait_port="$SELFSTEAL_PORT"
+    if [ "$NODE_VLESS_MODE" = "xhttp-nginx" ]; then
+        if [ "${NGINX_HTTPS_READY:-false}" = "true" ]; then
+            wait_port="443"
+        else
+            wait_port="80"
+        fi
+    fi
+
     # Wait for the web server before starting Node
-    if ! wait_for_web_server 30; then
+    if ! wait_for_web_server 30 "$wait_port"; then
         exit 1
     fi
 
@@ -281,6 +299,85 @@ EOF
     echo
 }
 
+# Print the inbound and host settings for a VLESS XHTTP Direct (Nginx TLS) node
+show_node_xhttp_nginx_inbound() {
+    echo -e "${BOLD_GREEN}$(t node_xhttp_nginx_profile_title)${NC}"
+    echo -e "${YELLOW}$(t node_xhttp_nginx_profile_hint)${NC}"
+    echo
+    cat <<EOF
+{
+  "tag": "VLESS-XHTTP-DIRECT",
+  "listen": "/dev/shm/xray-xhttp.sock,0666",
+  "port": 0,
+  "protocol": "vless",
+  "settings": {
+    "clients": [],
+    "decryption": "none"
+  },
+  "streamSettings": {
+    "network": "xhttp",
+    "security": "none",
+    "xhttpSettings": {
+      "host": "$SELF_STEAL_DOMAIN",
+      "path": "$XHTTP_PATH",
+      "mode": "stream-one",
+      "xPaddingBytes": "100-500",
+      "noGRPCHeader": true,
+      "noSSEHeader": true,
+      "h2Params": {
+        "MaxConcurrentStreams": 512,
+        "MaxUploadBufferPerConnection": 8388608,
+        "MaxUploadBufferPerStream": 4194304,
+        "MaxReadFrameSize": 65536
+      }
+    },
+    "sockopt": {
+      "trustedXForwardedFor": [
+        "X-Real-IP"
+      ]
+    }
+  },
+  "sniffing": {
+    "enabled": true,
+    "destOverride": [
+      "http",
+      "tls",
+      "quic"
+    ],
+    "routeOnly": true
+  }
+}
+EOF
+    echo
+    echo -e "${YELLOW}$(t node_xhttp_nginx_tcp_note)${NC}"
+    echo
+    echo -e "${BOLD_GREEN}$(t node_xhttp_nginx_host_title)${NC}"
+    echo -e "${YELLOW}$(t node_xhttp_nginx_host_security_warn)${NC}"
+    echo -e "  ${YELLOW}address / sni / host:${NC} ${BOLD_GREEN}$SELF_STEAL_DOMAIN${NC}"
+    echo -e "  ${YELLOW}port:${NC}                 ${BOLD_GREEN}443${NC}"
+    echo -e "  ${YELLOW}path:${NC}                 ${BOLD_GREEN}$XHTTP_PATH${NC}"
+    echo -e "  ${YELLOW}securityLayer:${NC}        ${BOLD_GREEN}TLS${NC}"
+    echo -e "  ${YELLOW}alpn:${NC}                 ${BOLD_GREEN}h2${NC}"
+    echo -e "  ${YELLOW}fingerprint:${NC}          ${BOLD_GREEN}chrome${NC}"
+    echo
+    echo -e "${BOLD_GREEN}$(t node_xhttp_nginx_extra_title)${NC}"
+    cat <<'EOF'
+{
+  "mode": "stream-one",
+  "xPaddingBytes": "100-500",
+  "noGRPCHeader": true,
+  "noSSEHeader": true,
+  "xmux": {
+    "maxConnections": "2-3",
+    "hMaxRequestTimes": "400-800",
+    "hMaxReusableSecs": "1200-2400",
+    "hKeepAlivePeriod": 30
+  }
+}
+EOF
+    echo
+}
+
 setup_node() {
     clear
 
@@ -297,11 +394,17 @@ setup_node() {
 
     check_node_ports
 
-    select_web_server
-
     select_node_vless_mode
 
+    if [ "$NODE_VLESS_MODE" != "xhttp-nginx" ]; then
+        select_web_server
+    fi
+
     collect_node_ssl_certificate
+
+    if [ "$NODE_VLESS_MODE" = "xhttp-nginx" ]; then
+        prompt_apply_xhttp_sysctl
+    fi
 
     # Create node docker-compose
     create_node_docker_compose "$CERTIFICATE" "$NODE_VLESS_MODE"
@@ -318,6 +421,8 @@ setup_node() {
         show_node_tls_inbound
     elif [ "$NODE_VLESS_MODE" = "xhttp" ]; then
         show_node_xhttp_inbound
+    elif [ "$NODE_VLESS_MODE" = "xhttp-nginx" ]; then
+        show_node_xhttp_nginx_inbound
     fi
 
     unset CERTIFICATE
@@ -326,6 +431,7 @@ setup_node() {
     unset NODE_VLESS_MODE
     unset XHTTP_PATH
     unset WEB_SERVER
+    unset NGINX_HTTPS_READY
 
     echo -e "\n${BOLD_GREEN}$(t node_press_enter_return)${NC}"
     read -r
