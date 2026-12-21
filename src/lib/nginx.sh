@@ -56,11 +56,11 @@ http {
     sendfile on;
     tcp_nopush on;
     tcp_nodelay on;
-    reset_timedout_connection on;
+    reset_timedout_connection off;
 
-    keepalive_timeout 75s;
+    keepalive_timeout 180s;
     keepalive_time 30m;
-    keepalive_requests 1000;
+    keepalive_requests 10000;
     client_header_timeout 15s;
     client_body_timeout 30s;
     send_timeout 30s;
@@ -115,9 +115,9 @@ write_nginx_xhttp_site() {
     cat >"$output_file" <<EOF
 upstream xray_xhttp {
     server unix:/dev/shm/xray-xhttp.sock;
-    keepalive 16;
-    keepalive_requests 1000;
-    keepalive_timeout 120s;
+    keepalive 32;
+    keepalive_requests 10000;
+    keepalive_timeout 180s;
     keepalive_time 30m;
 }
 
@@ -187,8 +187,9 @@ $(nginx_tls_listens "")
         }
 
         client_max_body_size 0;
-        client_body_timeout 300s;
+        client_body_timeout 3600s;
         client_body_buffer_size 1m;
+        send_timeout 120s;
 
         grpc_pass grpc://xray_xhttp;
         grpc_set_header Host \$host;
@@ -198,9 +199,10 @@ $(nginx_tls_listens "")
 
         grpc_buffer_size 64k;
         grpc_connect_timeout 5s;
-        grpc_read_timeout 300s;
-        grpc_send_timeout 300s;
-        grpc_next_upstream off;
+        grpc_read_timeout 3600s;
+        grpc_send_timeout 3600s;
+        grpc_next_upstream error timeout invalid_header;
+        grpc_next_upstream_tries 2;
 
         grpc_intercept_errors on;
         error_page 400 403 404 405 500 502 503 504 =404 @stub_404;
