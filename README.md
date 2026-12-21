@@ -15,6 +15,20 @@ Automated installer for [Remnawave Panel](https://docs.rw/) — VPN/proxy manage
 sudo bash -c "$(curl -sL https://raw.githubusercontent.com/kugona/remnawave-installer/main/install.sh)" @ --lang=en
 ```
 
+## Fast Nginx Update (XHTTP Direct, zero-downtime)
+
+Auto-detects domain, XHTTP path, and upstream from `/opt/remnanode/selfsteal/conf.d/xhttp.conf`, creates a backup, updates Nginx configs, runs `nginx -t` (with automatic rollback on failure), and reloads Nginx cleanly:
+
+```bash
+sudo bash -c "$(curl -fsSL https://raw.githubusercontent.com/kugona/remnawave-installer/main/fast_update_nginx.sh)"
+```
+
+To also apply the optimized kernel `sysctl` profile:
+
+```bash
+sudo bash -c "$(curl -fsSL https://raw.githubusercontent.com/kugona/remnawave-installer/main/fast_update_nginx.sh)" @ --sysctl
+```
+
 ## Features
 
 - **Installation modes**: Panel Only, Node Only, All-in-One

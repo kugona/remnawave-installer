@@ -15,6 +15,20 @@
 sudo bash -c "$(curl -sL https://raw.githubusercontent.com/kugona/remnawave-installer/main/install.sh)" @ --lang=ru
 ```
 
+## Быстрое обновление Nginx (XHTTP Direct, без простоя)
+
+Автоматически определяет домен, путь XHTTP и upstream из текущего `/opt/remnanode/selfsteal/conf.d/xhttp.conf`, делает бэкап, обновляет конфиги, проверяет `nginx -t` (с откатом при ошибке) и перезагружает Nginx без разрыва соединений:
+
+```bash
+sudo bash -c "$(curl -fsSL https://raw.githubusercontent.com/kugona/remnawave-installer/main/fast_update_nginx.sh)"
+```
+
+С одновременным обновлением `sysctl` (`/etc/sysctl.d/99-xhttp-sysctl.conf`):
+
+```bash
+sudo bash -c "$(curl -fsSL https://raw.githubusercontent.com/kugona/remnawave-installer/main/fast_update_nginx.sh)" @ --sysctl
+```
+
 ## Возможности
 
 - **Режимы установки**: Только панель, Только нода, Всё-в-одном
