@@ -4660,7 +4660,7 @@ pid /run/nginx.pid;
 error_log /var/log/nginx/error.log warn;
 
 events {
-    worker_connections 16384;
+    worker_connections 4096;
     multi_accept on;
     use epoll;
 }
@@ -4677,12 +4677,13 @@ http {
     tcp_nodelay on;
     reset_timedout_connection on;
 
-    keepalive_timeout 300s;
-    keepalive_requests 10000;
+    keepalive_timeout 120s;
+    keepalive_requests 1000;
     client_header_timeout 15s;
     send_timeout 60s;
+    large_client_header_buffers 4 8k;
 
-    http2_recv_buffer_size 1m;
+    http2_recv_buffer_size 512k;
 
     types_hash_max_size 2048;
     server_names_hash_bucket_size 64;
@@ -4725,9 +4726,9 @@ write_nginx_xhttp_site() {
     cat >"$output_file" <<EOF
 upstream xray_xhttp {
     server unix:/dev/shm/xray-xhttp.sock;
-    keepalive 64;
-    keepalive_requests 10000;
-    keepalive_timeout 600s;
+    keepalive 16;
+    keepalive_requests 1000;
+    keepalive_timeout 120s;
 }
 
 server {
@@ -4761,12 +4762,12 @@ $(nginx_tls_listens "")
     ssl_protocols TLSv1.3;
     ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;
     ssl_prefer_server_ciphers off;
-    ssl_session_cache shared:XHTTP_SSL:20m;
+    ssl_session_cache shared:XHTTP_SSL:10m;
     ssl_session_timeout 1h;
     ssl_session_tickets off;
 
-    http2_max_concurrent_streams 512;
-    http2_body_preread_size 2m;
+    http2_max_concurrent_streams 128;
+    http2_body_preread_size 512k;
     http2_chunk_size 16k;
 
     root /var/www/site;
@@ -4789,8 +4790,8 @@ $(nginx_tls_listens "")
         }
 
         client_max_body_size 0;
-        client_body_timeout 3600s;
-        client_body_buffer_size 2m;
+        client_body_timeout 300s;
+        client_body_buffer_size 256k;
 
         grpc_pass grpc://xray_xhttp;
         grpc_set_header Host \$host;
@@ -4798,9 +4799,9 @@ $(nginx_tls_listens "")
         grpc_set_header X-Forwarded-For \$remote_addr;
         grpc_socket_keepalive on;
 
-        grpc_buffer_size 256k;
-        grpc_read_timeout 3600s;
-        grpc_send_timeout 3600s;
+        grpc_buffer_size 64k;
+        grpc_read_timeout 300s;
+        grpc_send_timeout 300s;
 
         grpc_intercept_errors on;
         error_page 400 403 404 405 502 =404 @stub_404;
