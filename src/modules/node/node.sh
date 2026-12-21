@@ -2,6 +2,27 @@
 #                              REMNAWAVE NODE INSTALLATION (Node-Only)
 # ===================================================================================
 
+# Generate a realistic REST API v2 endpoint path with high entropy (e.g. /api/v2/projects/7f3a9c2e/events/)
+generate_xhttp_api_path() {
+    local resources=(
+        "projects" "workspaces" "channels" "services"
+        "pipelines" "clients" "streams" "accounts"
+        "analytics" "telemetry" "sessions" "deployments"
+    )
+    local actions=(
+        "events" "sync" "ingest" "batch"
+        "collect" "metrics" "dispatch" "updates"
+        "heartbeat" "reports" "upload" "commit"
+    )
+
+    local r_idx a_idx slug
+    r_idx=$(( 10#$(od -An -N2 -tu2 /dev/urandom | tr -d ' \t\n') % ${#resources[@]} ))
+    a_idx=$(( 10#$(od -An -N2 -tu2 /dev/urandom | tr -d ' \t\n') % ${#actions[@]} ))
+    slug=$(openssl rand -hex 4)
+
+    echo "/api/v2/${resources[$r_idx]}/${slug}/${actions[$a_idx]}/"
+}
+
 # Select which VLESS transport the web server is set up for
 select_node_vless_mode() {
     echo -e "${BOLD_BLUE}$(t node_vless_mode_title)${NC}"
@@ -32,13 +53,13 @@ select_node_vless_mode() {
             ;;
         3)
             NODE_VLESS_MODE="xhttp"
-            XHTTP_PATH="/$(openssl rand -hex 8)"
+            XHTTP_PATH=$(generate_xhttp_api_path)
             break
             ;;
         4)
             NODE_VLESS_MODE="xhttp-nginx"
             WEB_SERVER="nginx"
-            XHTTP_PATH="/api/v2/$(openssl rand -hex 8)/"
+            XHTTP_PATH=$(generate_xhttp_api_path)
             break
             ;;
         *)
@@ -283,6 +304,9 @@ show_node_xhttp_inbound() {
       "mode": "auto",
       "xPaddingBytes": "100-1000",
       "noSSEHeader": false,
+      "sessionIDPlacement": "path",
+      "sessionIDTable": "Base62",
+      "sessionIDLength": "16-32",
       "scMaxEachPostBytes": 1000000,
       "scStreamUpServerSecs": "20-80"
     }
@@ -324,6 +348,9 @@ show_node_xhttp_nginx_inbound() {
       "xPaddingBytes": "100-500",
       "noGRPCHeader": true,
       "noSSEHeader": true,
+      "sessionIDPlacement": "path",
+      "sessionIDTable": "Base62",
+      "sessionIDLength": "16-32",
       "h2Params": {
         "MaxConcurrentStreams": 512,
         "MaxUploadBufferPerConnection": 8388608,
@@ -367,6 +394,9 @@ EOF
   "xPaddingBytes": "100-500",
   "noGRPCHeader": true,
   "noSSEHeader": true,
+  "sessionIDPlacement": "path",
+  "sessionIDTable": "Base62",
+  "sessionIDLength": "16-32",
   "xmux": {
     "maxConnections": "2-3",
     "hMaxRequestTimes": "400-800",
