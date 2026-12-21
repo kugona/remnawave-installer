@@ -581,6 +581,7 @@ TRANSLATIONS_EN[node_xhttp_profile_path]="XHTTP path:"
 TRANSLATIONS_EN[node_xhttp_nginx_profile_title]="Inbound for the panel's config profile (VLESS XHTTP Direct behind Nginx):"
 TRANSLATIONS_EN[node_xhttp_nginx_profile_hint]="Xray listens on Unix socket /dev/shm/xray-xhttp.sock,0666 behind Nginx TLS 1.3 reverse proxy. Add clients in the panel."
 TRANSLATIONS_EN[node_xhttp_nginx_tcp_note]="Note: if the panel requires port > 0, replace listen/port with 127.0.0.1 / 10080 and update upstream xray_xhttp in /opt/remnanode/selfsteal/conf.d/xhttp.conf to server 127.0.0.1:10080;"
+TRANSLATIONS_EN[node_xhttp_nginx_policy_title]="Recommended root policy for Remnawave Config Profile (low RAM & synced timeouts):"
 TRANSLATIONS_EN[node_xhttp_nginx_host_title]="Host settings in Remnawave panel:"
 TRANSLATIONS_EN[node_xhttp_nginx_host_security_warn]="IMPORTANT: set securityLayer to TLS (NOT DEFAULT!), because the inbound uses security: none behind Nginx."
 TRANSLATIONS_EN[node_xhttp_nginx_extra_title]="XHTTP Extra Params (paste into the Host UI field):"
@@ -1124,6 +1125,7 @@ TRANSLATIONS_RU[node_xhttp_profile_path]="Путь XHTTP:"
 TRANSLATIONS_RU[node_xhttp_nginx_profile_title]="Inbound для профиля конфигурации в панели (VLESS XHTTP Direct за Nginx):"
 TRANSLATIONS_RU[node_xhttp_nginx_profile_hint]="Xray слушает Unix-сокет /dev/shm/xray-xhttp.sock,0666 за reverse proxy Nginx TLS 1.3. Клиентов добавьте в панели."
 TRANSLATIONS_RU[node_xhttp_nginx_tcp_note]="Примечание: если панель требует port > 0, замените listen/port на 127.0.0.1 / 10080, а в /opt/remnanode/selfsteal/conf.d/xhttp.conf в upstream xray_xhttp укажите server 127.0.0.1:10080;"
+TRANSLATIONS_RU[node_xhttp_nginx_policy_title]="Рекомендуемый корневой блок policy в Config Profile Remnawave (экономия ОЗУ и согласованные таймауты):"
 TRANSLATIONS_RU[node_xhttp_nginx_host_title]="Настройки Host в панели Remnawave:"
 TRANSLATIONS_RU[node_xhttp_nginx_host_security_warn]="ВАЖНО: обязательно поставьте securityLayer = TLS (НЕ DEFAULT!), так как сам inbound работает за Nginx со security: none."
 TRANSLATIONS_RU[node_xhttp_nginx_extra_title]="XHTTP Extra Params (вставьте в поле Host UI):"
@@ -4655,7 +4657,7 @@ write_nginx_base_config() {
 user nginx;
 worker_processes auto;
 worker_cpu_affinity auto;
-worker_rlimit_nofile 65535;
+worker_rlimit_nofile 32768;
 pid /run/nginx.pid;
 error_log /var/log/nginx/error.log warn;
 
@@ -4677,19 +4679,27 @@ http {
     tcp_nodelay on;
     reset_timedout_connection on;
 
-    keepalive_timeout 120s;
+    keepalive_timeout 75s;
+    keepalive_time 30m;
     keepalive_requests 1000;
     client_header_timeout 15s;
-    send_timeout 60s;
-    large_client_header_buffers 4 8k;
+    client_body_timeout 30s;
+    send_timeout 30s;
+    client_header_buffer_size 1k;
+    large_client_header_buffers 2 8k;
 
     http2_recv_buffer_size 512k;
+
+    open_file_cache max=256 inactive=60s;
+    open_file_cache_valid 30s;
+    open_file_cache_min_uses 2;
+    open_file_cache_errors on;
 
     types_hash_max_size 2048;
     server_names_hash_bucket_size 64;
 
     gzip on;
-    gzip_comp_level 5;
+    gzip_comp_level 4;
     gzip_min_length 1024;
     gzip_types text/plain text/css application/javascript application/json image/svg+xml;
 
@@ -4729,11 +4739,18 @@ upstream xray_xhttp {
     keepalive 16;
     keepalive_requests 1000;
     keepalive_timeout 120s;
+    keepalive_time 30m;
 }
 
 server {
 $(nginx_http_listens " default_server")
     server_name _;
+    return 444;
+}
+
+server {
+$(nginx_http_listens "")
+    server_name $domain;
 
     location ^~ /.well-known/acme-challenge/ {
         root /var/www/certbot;
@@ -4759,20 +4776,21 @@ $(nginx_tls_listens "")
 
     ssl_certificate     /etc/letsencrypt/live/$domain/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/$domain/privkey.pem;
-    ssl_protocols TLSv1.3;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305;
     ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;
     ssl_prefer_server_ciphers off;
-    ssl_session_cache shared:XHTTP_SSL:10m;
-    ssl_session_timeout 1h;
+    ssl_session_cache shared:XHTTP_SSL:4m;
+    ssl_session_timeout 30m;
     ssl_session_tickets off;
+    ssl_buffer_size 8k;
 
     http2_max_concurrent_streams 128;
-    http2_body_preread_size 512k;
-    http2_chunk_size 16k;
+    http2_body_preread_size 1m;
+    http2_chunk_size 8k;
 
     root /var/www/site;
     index index.html;
-    add_header X-Robots-Tag "noindex, nofollow, noarchive, nosnippet, noimageindex" always;
 
     location / {
         try_files \$uri \$uri/ =404;
@@ -4791,7 +4809,7 @@ $(nginx_tls_listens "")
 
         client_max_body_size 0;
         client_body_timeout 300s;
-        client_body_buffer_size 256k;
+        client_body_buffer_size 1m;
 
         grpc_pass grpc://xray_xhttp;
         grpc_set_header Host \$host;
@@ -4800,11 +4818,13 @@ $(nginx_tls_listens "")
         grpc_socket_keepalive on;
 
         grpc_buffer_size 64k;
+        grpc_connect_timeout 5s;
         grpc_read_timeout 300s;
         grpc_send_timeout 300s;
+        grpc_next_upstream off;
 
         grpc_intercept_errors on;
-        error_page 400 403 404 405 502 =404 @stub_404;
+        error_page 400 403 404 405 500 502 503 504 =404 @stub_404;
     }
 }
 EOF
@@ -4823,8 +4843,8 @@ services:
         restart: unless-stopped
         ulimits:
             nofile:
-                soft: 65535
-                hard: 65535
+                soft: 32768
+                hard: 32768
         volumes:
             - ./nginx.conf:/etc/nginx/nginx.conf:ro
             - ./conf.d:/etc/nginx/conf.d:ro
@@ -5271,40 +5291,51 @@ apply_xhttp_sysctl() {
     sed 's/^    //' >/etc/sysctl.d/99-xhttp-sysctl.conf <<'EOF'
     # ==============================================================================
     # Kernel sysctl tuning for direct XHTTP/HTTP/2 (RF -> EU)
+    # Priorities: stability under DPI, low RAM, fast client download delivery
     # ==============================================================================
 
-    # BBR + fq
+    # BBR + fq pacing
     net.core.default_qdisc = fq
     net.ipv4.tcp_congestion_control = bbr
 
-    # Extended socket buffers for high BDP (1 Gbps x 40-80 ms ~ 5-10 MB)
-    net.core.rmem_max = 16777216
-    net.core.wmem_max = 16777216
-    net.core.rmem_default = 262144
-    net.core.wmem_default = 262144
-    net.ipv4.tcp_rmem = 4096 131072 16777216
-    net.ipv4.tcp_wmem = 4096 65536 16777216
+    # RAM-efficient socket buffers scaling up to 8 MB (covers >1.2 Gbps @ 50 ms RTT)
+    net.core.rmem_max = 8388608
+    net.core.wmem_max = 8388608
+    net.core.rmem_default = 65536
+    net.core.wmem_default = 65536
+    net.ipv4.tcp_rmem = 4096 87380 8388608
+    net.ipv4.tcp_wmem = 4096 32768 8388608
+    net.ipv4.tcp_moderate_rcvbuf = 1
 
     # Do not reset cwnd after idle pause between HTTP/2 frames
     net.ipv4.tcp_slow_start_after_idle = 0
 
-    # Minimize bufferbloat and latency in HTTP/2 multiplexing (128 KB)
-    net.ipv4.tcp_notsent_lowat = 131072
+    # Minimize bufferbloat and kernel write-queue RAM in HTTP/2 multiplexing (64 KB)
+    net.ipv4.tcp_notsent_lowat = 65536
 
     # Automatic MTU blackhole probing (helps with large X25519MLKEM768 ClientHello)
     net.ipv4.tcp_mtu_probing = 1
 
-    # Queue headroom for bursts of concurrent connections
-    net.core.somaxconn = 8192
-    net.core.netdev_max_backlog = 16384
-    net.ipv4.tcp_max_syn_backlog = 8192
+    # Disable TCP Fast Open (some ISPs/DPI drop SYN packets carrying data)
+    net.ipv4.tcp_fastopen = 0
+
+    # SYN flood protection and bounded queue footprints
+    net.ipv4.tcp_syncookies = 1
+    net.core.somaxconn = 4096
+    net.core.netdev_max_backlog = 4096
+    net.ipv4.tcp_max_syn_backlog = 4096
+
+    # Fast cleanup of orphaned/blackholed TCP sockets (stability + RAM)
     net.ipv4.tcp_fin_timeout = 15
     net.ipv4.tcp_tw_reuse = 1
+    net.ipv4.tcp_max_orphans = 8192
+    net.ipv4.tcp_orphan_retries = 2
+    net.ipv4.tcp_retries2 = 8
 
-    # TCP keepalive to drop dead mobile clients
-    net.ipv4.tcp_keepalive_time = 60
-    net.ipv4.tcp_keepalive_intvl = 15
-    net.ipv4.tcp_keepalive_probes = 4
+    # Aggressive TCP keepalive to drop dead mobile/CGNAT clients (~75s)
+    net.ipv4.tcp_keepalive_time = 45
+    net.ipv4.tcp_keepalive_intvl = 10
+    net.ipv4.tcp_keepalive_probes = 3
 EOF
 
     if sysctl --system >/dev/null 2>&1; then
@@ -7523,7 +7554,7 @@ create_node_docker_compose() {
     local vless_mode="${2:-reality}"
 
     # VLESS TLS: Xray reads the certificate the web server issues and renews
-    local acme_volume="" acme_volume_definition=""
+    local acme_volume="" acme_volume_definition="" extra_env=""
     if [ "$vless_mode" = "tls" ]; then
         local cert_volume=$(node_tls_cert_volume)
         acme_volume="            - $(node_tls_cert_mount)"$'\n'
@@ -7532,6 +7563,16 @@ volumes:
     $cert_volume:
         external: true
         name: $cert_volume"
+    elif [ "$vless_mode" = "xhttp-nginx" ]; then
+        local total_ram_mb gomemlimit_mb
+        total_ram_mb=$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 1024)
+        gomemlimit_mb=$((total_ram_mb / 4))
+        if [ "$gomemlimit_mb" -lt 128 ]; then
+            gomemlimit_mb=128
+        elif [ "$gomemlimit_mb" -gt 1024 ]; then
+            gomemlimit_mb=1024
+        fi
+        extra_env="            - GOMEMLIMIT=${gomemlimit_mb}MiB"$'\n'"            - GOGC=50"$'\n'
     fi
 
     mkdir -p "$REMNANODE_DIR"
@@ -7554,7 +7595,7 @@ services:
         environment:
             - NODE_PORT=$NODE_PORT
             - SECRET_KEY=$certificate
-        volumes:
+${extra_env}        volumes:
             - /dev/shm:/dev/shm
             - /var/log/remnanode:/var/log/remnanode
 ${acme_volume}        logging:
@@ -7787,16 +7828,16 @@ show_node_xhttp_nginx_inbound() {
       "host": "$SELF_STEAL_DOMAIN",
       "path": "$XHTTP_PATH",
       "mode": "stream-one",
-      "xPaddingBytes": "100-500",
+      "xPaddingBytes": "100-1000",
       "noGRPCHeader": true,
       "noSSEHeader": true,
       "sessionIDPlacement": "path",
       "sessionIDTable": "Base62",
       "sessionIDLength": "16-32",
       "h2Params": {
-        "MaxConcurrentStreams": 512,
-        "MaxUploadBufferPerConnection": 8388608,
-        "MaxUploadBufferPerStream": 4194304,
+        "MaxConcurrentStreams": 128,
+        "MaxReceiveBufferPerConnection": 2097152,
+        "MaxReceiveBufferPerStream": 1048576,
         "MaxReadFrameSize": 65536
       }
     },
@@ -7820,6 +7861,21 @@ EOF
     echo
     echo -e "${YELLOW}$(t node_xhttp_nginx_tcp_note)${NC}"
     echo
+    echo -e "${BOLD_GREEN}$(t node_xhttp_nginx_policy_title)${NC}"
+    cat <<'EOF'
+"policy": {
+  "levels": {
+    "0": {
+      "handshake": 4,
+      "connIdle": 180,
+      "uplinkOnly": 1,
+      "downlinkOnly": 3,
+      "bufferSize": 128
+    }
+  }
+}
+EOF
+    echo
     echo -e "${BOLD_GREEN}$(t node_xhttp_nginx_host_title)${NC}"
     echo -e "${YELLOW}$(t node_xhttp_nginx_host_security_warn)${NC}"
     echo -e "  ${YELLOW}address / sni / host:${NC} ${BOLD_GREEN}$SELF_STEAL_DOMAIN${NC}"
@@ -7833,17 +7889,21 @@ EOF
     cat <<'EOF'
 {
   "mode": "stream-one",
-  "xPaddingBytes": "100-500",
+  "xPaddingBytes": "100-1000",
   "noGRPCHeader": true,
   "noSSEHeader": true,
   "sessionIDPlacement": "path",
   "sessionIDTable": "Base62",
   "sessionIDLength": "16-32",
+  "headers": {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36"
+  },
   "xmux": {
-    "maxConnections": "2-3",
-    "hMaxRequestTimes": "400-800",
-    "hMaxReusableSecs": "1200-2400",
-    "hKeepAlivePeriod": 30
+    "maxConcurrency": "8-16",
+    "cMaxReuseTimes": 0,
+    "hMaxRequestTimes": "150-350",
+    "hMaxReusableSecs": "300-600",
+    "hKeepAlivePeriod": 20
   }
 }
 EOF

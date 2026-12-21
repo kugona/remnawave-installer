@@ -12,40 +12,51 @@ apply_xhttp_sysctl() {
     sed 's/^    //' >/etc/sysctl.d/99-xhttp-sysctl.conf <<'EOF'
     # ==============================================================================
     # Kernel sysctl tuning for direct XHTTP/HTTP/2 (RF -> EU)
+    # Priorities: stability under DPI, low RAM, fast client download delivery
     # ==============================================================================
 
-    # BBR + fq
+    # BBR + fq pacing
     net.core.default_qdisc = fq
     net.ipv4.tcp_congestion_control = bbr
 
-    # Extended socket buffers for high BDP (1 Gbps x 40-80 ms ~ 5-10 MB)
-    net.core.rmem_max = 16777216
-    net.core.wmem_max = 16777216
-    net.core.rmem_default = 262144
-    net.core.wmem_default = 262144
-    net.ipv4.tcp_rmem = 4096 131072 16777216
-    net.ipv4.tcp_wmem = 4096 65536 16777216
+    # RAM-efficient socket buffers scaling up to 8 MB (covers >1.2 Gbps @ 50 ms RTT)
+    net.core.rmem_max = 8388608
+    net.core.wmem_max = 8388608
+    net.core.rmem_default = 65536
+    net.core.wmem_default = 65536
+    net.ipv4.tcp_rmem = 4096 87380 8388608
+    net.ipv4.tcp_wmem = 4096 32768 8388608
+    net.ipv4.tcp_moderate_rcvbuf = 1
 
     # Do not reset cwnd after idle pause between HTTP/2 frames
     net.ipv4.tcp_slow_start_after_idle = 0
 
-    # Minimize bufferbloat and latency in HTTP/2 multiplexing (128 KB)
-    net.ipv4.tcp_notsent_lowat = 131072
+    # Minimize bufferbloat and kernel write-queue RAM in HTTP/2 multiplexing (64 KB)
+    net.ipv4.tcp_notsent_lowat = 65536
 
     # Automatic MTU blackhole probing (helps with large X25519MLKEM768 ClientHello)
     net.ipv4.tcp_mtu_probing = 1
 
-    # Queue headroom for bursts of concurrent connections
-    net.core.somaxconn = 8192
-    net.core.netdev_max_backlog = 16384
-    net.ipv4.tcp_max_syn_backlog = 8192
+    # Disable TCP Fast Open (some ISPs/DPI drop SYN packets carrying data)
+    net.ipv4.tcp_fastopen = 0
+
+    # SYN flood protection and bounded queue footprints
+    net.ipv4.tcp_syncookies = 1
+    net.core.somaxconn = 4096
+    net.core.netdev_max_backlog = 4096
+    net.ipv4.tcp_max_syn_backlog = 4096
+
+    # Fast cleanup of orphaned/blackholed TCP sockets (stability + RAM)
     net.ipv4.tcp_fin_timeout = 15
     net.ipv4.tcp_tw_reuse = 1
+    net.ipv4.tcp_max_orphans = 8192
+    net.ipv4.tcp_orphan_retries = 2
+    net.ipv4.tcp_retries2 = 8
 
-    # TCP keepalive to drop dead mobile clients
-    net.ipv4.tcp_keepalive_time = 60
-    net.ipv4.tcp_keepalive_intvl = 15
-    net.ipv4.tcp_keepalive_probes = 4
+    # Aggressive TCP keepalive to drop dead mobile/CGNAT clients (~75s)
+    net.ipv4.tcp_keepalive_time = 45
+    net.ipv4.tcp_keepalive_intvl = 10
+    net.ipv4.tcp_keepalive_probes = 3
 EOF
 
     if sysctl --system >/dev/null 2>&1; then

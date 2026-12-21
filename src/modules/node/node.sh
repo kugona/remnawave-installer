@@ -76,7 +76,7 @@ create_node_docker_compose() {
     local vless_mode="${2:-reality}"
 
     # VLESS TLS: Xray reads the certificate the web server issues and renews
-    local acme_volume="" acme_volume_definition=""
+    local acme_volume="" acme_volume_definition="" extra_env=""
     if [ "$vless_mode" = "tls" ]; then
         local cert_volume=$(node_tls_cert_volume)
         acme_volume="            - $(node_tls_cert_mount)"$'\n'
@@ -85,6 +85,16 @@ volumes:
     $cert_volume:
         external: true
         name: $cert_volume"
+    elif [ "$vless_mode" = "xhttp-nginx" ]; then
+        local total_ram_mb gomemlimit_mb
+        total_ram_mb=$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 1024)
+        gomemlimit_mb=$((total_ram_mb / 4))
+        if [ "$gomemlimit_mb" -lt 128 ]; then
+            gomemlimit_mb=128
+        elif [ "$gomemlimit_mb" -gt 1024 ]; then
+            gomemlimit_mb=1024
+        fi
+        extra_env="            - GOMEMLIMIT=${gomemlimit_mb}MiB"$'\n'"            - GOGC=50"$'\n'
     fi
 
     mkdir -p "$REMNANODE_DIR"
@@ -107,7 +117,7 @@ services:
         environment:
             - NODE_PORT=$NODE_PORT
             - SECRET_KEY=$certificate
-        volumes:
+${extra_env}        volumes:
             - /dev/shm:/dev/shm
             - /var/log/remnanode:/var/log/remnanode
 ${acme_volume}        logging:
@@ -345,16 +355,16 @@ show_node_xhttp_nginx_inbound() {
       "host": "$SELF_STEAL_DOMAIN",
       "path": "$XHTTP_PATH",
       "mode": "stream-one",
-      "xPaddingBytes": "100-500",
+      "xPaddingBytes": "100-1000",
       "noGRPCHeader": true,
       "noSSEHeader": true,
       "sessionIDPlacement": "path",
       "sessionIDTable": "Base62",
       "sessionIDLength": "16-32",
       "h2Params": {
-        "MaxConcurrentStreams": 512,
-        "MaxUploadBufferPerConnection": 8388608,
-        "MaxUploadBufferPerStream": 4194304,
+        "MaxConcurrentStreams": 128,
+        "MaxReceiveBufferPerConnection": 2097152,
+        "MaxReceiveBufferPerStream": 1048576,
         "MaxReadFrameSize": 65536
       }
     },
@@ -378,6 +388,21 @@ EOF
     echo
     echo -e "${YELLOW}$(t node_xhttp_nginx_tcp_note)${NC}"
     echo
+    echo -e "${BOLD_GREEN}$(t node_xhttp_nginx_policy_title)${NC}"
+    cat <<'EOF'
+"policy": {
+  "levels": {
+    "0": {
+      "handshake": 4,
+      "connIdle": 180,
+      "uplinkOnly": 1,
+      "downlinkOnly": 3,
+      "bufferSize": 128
+    }
+  }
+}
+EOF
+    echo
     echo -e "${BOLD_GREEN}$(t node_xhttp_nginx_host_title)${NC}"
     echo -e "${YELLOW}$(t node_xhttp_nginx_host_security_warn)${NC}"
     echo -e "  ${YELLOW}address / sni / host:${NC} ${BOLD_GREEN}$SELF_STEAL_DOMAIN${NC}"
@@ -391,17 +416,21 @@ EOF
     cat <<'EOF'
 {
   "mode": "stream-one",
-  "xPaddingBytes": "100-500",
+  "xPaddingBytes": "100-1000",
   "noGRPCHeader": true,
   "noSSEHeader": true,
   "sessionIDPlacement": "path",
   "sessionIDTable": "Base62",
   "sessionIDLength": "16-32",
+  "headers": {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36"
+  },
   "xmux": {
-    "maxConnections": "2-3",
-    "hMaxRequestTimes": "400-800",
-    "hMaxReusableSecs": "1200-2400",
-    "hKeepAlivePeriod": 30
+    "maxConcurrency": "8-16",
+    "cMaxReuseTimes": 0,
+    "hMaxRequestTimes": "150-350",
+    "hMaxReusableSecs": "300-600",
+    "hKeepAlivePeriod": 20
   }
 }
 EOF

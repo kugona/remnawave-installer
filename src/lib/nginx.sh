@@ -36,7 +36,7 @@ write_nginx_base_config() {
 user nginx;
 worker_processes auto;
 worker_cpu_affinity auto;
-worker_rlimit_nofile 65535;
+worker_rlimit_nofile 32768;
 pid /run/nginx.pid;
 error_log /var/log/nginx/error.log warn;
 
@@ -58,19 +58,27 @@ http {
     tcp_nodelay on;
     reset_timedout_connection on;
 
-    keepalive_timeout 120s;
+    keepalive_timeout 75s;
+    keepalive_time 30m;
     keepalive_requests 1000;
     client_header_timeout 15s;
-    send_timeout 60s;
-    large_client_header_buffers 4 8k;
+    client_body_timeout 30s;
+    send_timeout 30s;
+    client_header_buffer_size 1k;
+    large_client_header_buffers 2 8k;
 
     http2_recv_buffer_size 512k;
+
+    open_file_cache max=256 inactive=60s;
+    open_file_cache_valid 30s;
+    open_file_cache_min_uses 2;
+    open_file_cache_errors on;
 
     types_hash_max_size 2048;
     server_names_hash_bucket_size 64;
 
     gzip on;
-    gzip_comp_level 5;
+    gzip_comp_level 4;
     gzip_min_length 1024;
     gzip_types text/plain text/css application/javascript application/json image/svg+xml;
 
@@ -110,11 +118,18 @@ upstream xray_xhttp {
     keepalive 16;
     keepalive_requests 1000;
     keepalive_timeout 120s;
+    keepalive_time 30m;
 }
 
 server {
 $(nginx_http_listens " default_server")
     server_name _;
+    return 444;
+}
+
+server {
+$(nginx_http_listens "")
+    server_name $domain;
 
     location ^~ /.well-known/acme-challenge/ {
         root /var/www/certbot;
@@ -140,20 +155,21 @@ $(nginx_tls_listens "")
 
     ssl_certificate     /etc/letsencrypt/live/$domain/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/$domain/privkey.pem;
-    ssl_protocols TLSv1.3;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305;
     ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;
     ssl_prefer_server_ciphers off;
-    ssl_session_cache shared:XHTTP_SSL:10m;
-    ssl_session_timeout 1h;
+    ssl_session_cache shared:XHTTP_SSL:4m;
+    ssl_session_timeout 30m;
     ssl_session_tickets off;
+    ssl_buffer_size 8k;
 
     http2_max_concurrent_streams 128;
-    http2_body_preread_size 512k;
-    http2_chunk_size 16k;
+    http2_body_preread_size 1m;
+    http2_chunk_size 8k;
 
     root /var/www/site;
     index index.html;
-    add_header X-Robots-Tag "noindex, nofollow, noarchive, nosnippet, noimageindex" always;
 
     location / {
         try_files \$uri \$uri/ =404;
@@ -172,7 +188,7 @@ $(nginx_tls_listens "")
 
         client_max_body_size 0;
         client_body_timeout 300s;
-        client_body_buffer_size 256k;
+        client_body_buffer_size 1m;
 
         grpc_pass grpc://xray_xhttp;
         grpc_set_header Host \$host;
@@ -181,11 +197,13 @@ $(nginx_tls_listens "")
         grpc_socket_keepalive on;
 
         grpc_buffer_size 64k;
+        grpc_connect_timeout 5s;
         grpc_read_timeout 300s;
         grpc_send_timeout 300s;
+        grpc_next_upstream off;
 
         grpc_intercept_errors on;
-        error_page 400 403 404 405 502 =404 @stub_404;
+        error_page 400 403 404 405 500 502 503 504 =404 @stub_404;
     }
 }
 EOF
@@ -204,8 +222,8 @@ services:
         restart: unless-stopped
         ulimits:
             nofile:
-                soft: 65535
-                hard: 65535
+                soft: 32768
+                hard: 32768
         volumes:
             - ./nginx.conf:/etc/nginx/nginx.conf:ro
             - ./conf.d:/etc/nginx/conf.d:ro
