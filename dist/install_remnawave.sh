@@ -124,6 +124,8 @@ NGINX_IMAGE="nginx:stable-trixie"
 NGINX_SITE_DIR="/var/www/site"
 NGINX_CERTBOT_DIR="/var/www/certbot"
 
+TRAEFIK_IMAGE="traefik:v3"
+
 SELFSTEAL_DIR="/opt/remnanode/selfsteal"
 LOCAL_REMNANODE_DIR="$REMNAWAVE_DIR/node"
 
@@ -561,7 +563,21 @@ TRANSLATIONS_EN[caddy_hash_password_failed]="Failed to hash the Basic Auth passw
 
 TRANSLATIONS_EN[node_vless_mode_title]="Set up the web server for which VLESS transport?"
 TRANSLATIONS_EN[node_vless_mode_reality]="REALITY"
-TRANSLATIONS_EN[node_vless_mode_reality_desc]="The web server serves TLS on 127.0.0.1:9443 with its own certificate, Xray uses it as the REALITY target"
+TRANSLATIONS_EN[node_vless_mode_reality_desc]="VLESS + REALITY on port 443 targeting 127.0.0.1:9443 (self-steal with domain or domainless Traefik)"
+TRANSLATIONS_EN[node_reality_mode_title]="Select REALITY installation mode:"
+TRANSLATIONS_EN[node_reality_mode_selfsteal]="Self-steal with domain (Angie / Caddy)"
+TRANSLATIONS_EN[node_reality_mode_selfsteal_desc]="Standard self-steal with Let's Encrypt certificate on 127.0.0.1:9443; supports ClientHello without SNI (serverNames: [\"\"])"
+TRANSLATIONS_EN[node_reality_mode_traefik]="Without domain — Traefik (TRAEFIK DEFAULT CERT)"
+TRANSLATIONS_EN[node_reality_mode_traefik_desc]="No domain required. Traefik serves TLS 1.3 + HTTP/2 on 127.0.0.1:9443 with TRAEFIK DEFAULT CERT; works by server IP with empty or random IP SNI"
+TRANSLATIONS_EN[node_reality_profile_title]="Inbound for the panel's config profile (VLESS REALITY self-steal, no-SNI ready):"
+TRANSLATIONS_EN[node_reality_profile_hint]="Web server answers without SNI (default_server / default_sni) and returns HTTP 401 on spiderX. Use serverNames: [\"\"] or [\"\", \"domain\"]."
+TRANSLATIONS_EN[node_reality_profile_host]="In the panel host, set port 443, security REALITY, flow xtls-rprx-vision, and SNI empty (\"\") or:"
+TRANSLATIONS_EN[node_reality_profile_spiderx]="SpiderX path:"
+TRANSLATIONS_EN[node_reality_traefik_profile_title]="Inbound for the panel's config profile (VLESS REALITY + Traefik, no domain):"
+TRANSLATIONS_EN[node_reality_traefik_profile_hint]="Traefik serves TRAEFIK DEFAULT CERT on 127.0.0.1:9443 (HTTP 401 on spiderX, 404 elsewhere). Standard Inbound with dest \"9443\" and serverNames: [\"\"] works as-is (minClientVer \"0.0.0\" recommended)."
+TRANSLATIONS_EN[node_reality_traefik_host_title]="Host / Outbound VLESS settings (connect by IP):"
+TRANSLATIONS_EN[node_reality_traefik_sni_hint]="(any random IP or empty \"\" — TLS clients omit SNI for IP addresses)"
+TRANSLATIONS_EN[traefik_cert_info]="• TLS certificate:"
 TRANSLATIONS_EN[node_vless_mode_tls]="TLS"
 TRANSLATIONS_EN[node_vless_mode_tls_desc]="Xray serves TLS on port 443 with the certificate issued by the web server and falls back to it on 127.0.0.1:9443 over plain HTTP"
 TRANSLATIONS_EN[node_vless_mode_xhttp]="XHTTP (REALITY)"
@@ -1105,7 +1121,21 @@ TRANSLATIONS_RU[caddy_hash_password_failed]="Не удалось получит�
 
 TRANSLATIONS_RU[node_vless_mode_title]="Для какого VLESS настроить веб-сервер?"
 TRANSLATIONS_RU[node_vless_mode_reality]="REALITY"
-TRANSLATIONS_RU[node_vless_mode_reality_desc]="Веб-сервер отдаёт TLS на 127.0.0.1:9443 со своим сертификатом, Xray использует его как target для REALITY"
+TRANSLATIONS_RU[node_vless_mode_reality_desc]="VLESS + REALITY на порту 443 с target 127.0.0.1:9443 (штатный self-steal с доменом или Traefik без домена)"
+TRANSLATIONS_RU[node_reality_mode_title]="Выберите вариант установки REALITY:"
+TRANSLATIONS_RU[node_reality_mode_selfsteal]="Штатный self-steal с доменом (Angie / Caddy)"
+TRANSLATIONS_RU[node_reality_mode_selfsteal_desc]="Поднятие self-steal с сертификатом Let's Encrypt на 127.0.0.1:9443 и поддержкой ClientHello без SNI (serverNames: [\"\"])"
+TRANSLATIONS_RU[node_reality_mode_traefik]="Без ввода домена — Traefik (TRAEFIK DEFAULT CERT)"
+TRANSLATIONS_RU[node_reality_mode_traefik_desc]="Домен не требуется. Traefik отдаёт TLS 1.3 + HTTP/2 на 127.0.0.1:9443 с сертификатом TRAEFIK DEFAULT CERT; подключение по IP с пустым или случайным IP в SNI"
+TRANSLATIONS_RU[node_reality_profile_title]="Inbound для профиля конфигурации в панели (VLESS REALITY self-steal, поддержка без SNI):"
+TRANSLATIONS_RU[node_reality_profile_hint]="Веб-сервер отвечает на ClientHello без SNI (default_server / default_sni) и отдаёт HTTP 401 на путь spiderX. Используйте serverNames: [\"\"] или [\"\", \"домен\"]."
+TRANSLATIONS_RU[node_reality_profile_host]="В хосте панели укажите порт 443, security REALITY, flow xtls-rprx-vision и SNI пустым (\"\") или:"
+TRANSLATIONS_RU[node_reality_profile_spiderx]="Путь spiderX:"
+TRANSLATIONS_RU[node_reality_traefik_profile_title]="Inbound для профиля конфигурации в панели (VLESS REALITY + Traefik без домена):"
+TRANSLATIONS_RU[node_reality_traefik_profile_hint]="Traefik отдаёт TRAEFIK DEFAULT CERT на 127.0.0.1:9443 (HTTP 401 на spiderX, 404 на остальные пути). Стандартный Inbound с dest \"9443\" и serverNames: [\"\"] подходит без доп. изменений (рекомендуется minClientVer \"0.0.0\")."
+TRANSLATIONS_RU[node_reality_traefik_host_title]="Настройки Host / Outbound VLESS (подключение по IP):"
+TRANSLATIONS_RU[node_reality_traefik_sni_hint]="(любой случайный IP или пусто \"\" — TLS-клиент не отправляет SNI для IP-адреса)"
+TRANSLATIONS_RU[traefik_cert_info]="• TLS-сертификат:"
 TRANSLATIONS_RU[node_vless_mode_tls]="TLS"
 TRANSLATIONS_RU[node_vless_mode_tls_desc]="Xray сам отдаёт TLS на порту 443 с сертификатом от веб-сервера и делает fallback в него на 127.0.0.1:9443 по обычному HTTP"
 TRANSLATIONS_RU[node_vless_mode_xhttp]="XHTTP (REALITY)"
@@ -1593,7 +1623,7 @@ remove_previous_installation() {
         done
 
         # Force cleanup of remaining containers (if any)
-        local containers=("remnawave-subscription-page" "remnawave" "remnawave-db" "remnawave-redis" "remnanode" "angie-remnawave" "angie-selfsteal" "caddy-remnawave" "remnawave-caddy" "caddy-selfsteal" "nginx-selfsteal")
+        local containers=("remnawave-subscription-page" "remnawave" "remnawave-db" "remnawave-redis" "remnanode" "angie-remnawave" "angie-selfsteal" "caddy-remnawave" "remnawave-caddy" "caddy-selfsteal" "nginx-selfsteal" "traefik-selfsteal")
         for container in "${containers[@]}"; do
             if docker ps -a --format '{{.Names}}' | grep -q "^$container$"; then
                 docker stop "$container" >/dev/null 2>&1 && docker rm "$container" >/dev/null 2>&1 &
@@ -3926,11 +3956,23 @@ proxy_set_header X-Forwarded-Proto $scheme;
 proxy_set_header X-Forwarded-Host $host;
 EOF
 
-    cat >"$dir/snippets/deny.conf" <<'EOF'
+    if [ -n "${REALITY_SPIDER_X:-}" ]; then
+        cat >"$dir/snippets/deny.conf" <<EOF
+location = $REALITY_SPIDER_X {
+    return 401;
+}
+
 location / {
     return 403;
 }
 EOF
+    else
+        cat >"$dir/snippets/deny.conf" <<'EOF'
+location / {
+    return 403;
+}
+EOF
+    fi
 
     cat >"$dir/snippets/subscription.conf" <<'EOF'
 location = / {
@@ -4330,10 +4372,30 @@ write_caddy_snippets() {
         header_up X-Real-IP {remote_host}
     }
 }
+EOF
+
+    if [ -n "${REALITY_SPIDER_X:-}" ]; then
+        cat <<EOF
+
+(deny) {
+    handle $REALITY_SPIDER_X {
+        respond 401
+    }
+    handle {
+        respond 403
+    }
+}
+EOF
+    else
+        cat <<'EOF'
 
 (deny) {
     respond 403
 }
+EOF
+    fi
+
+    cat <<'EOF'
 
 (subscription) {
     encode zstd gzip
@@ -5013,6 +5075,121 @@ setup_nginx_xhttp_selfsteal() {
     fi
 }
 
+# Including module: traefik.sh
+
+
+
+write_traefik_config() {
+    local dir="$1"
+    local spider_x="${2:-/$(openssl rand -hex 8)}"
+
+    mkdir -p "$dir"
+
+    cat >"$dir/traefik.yml" <<EOF
+global:
+  checkNewVersion: false
+  sendAnonymousUsage: false
+
+api:
+  dashboard: false
+  insecure: false
+
+entryPoints:
+  websecure:
+    address: "127.0.0.1:$SELFSTEAL_PORT"
+
+providers:
+  file:
+    filename: "/etc/traefik/dynamic.yml"
+    watch: true
+
+log:
+  level: WARN
+EOF
+
+    local auth_user auth_pass auth_hash
+    auth_user="u$(openssl rand -hex 4)"
+    auth_pass=$(openssl rand -hex 16)
+    auth_hash=$(printf '%s\n' "$auth_pass" | openssl passwd -apr1 -stdin)
+
+    cat >"$dir/dynamic.yml" <<EOF
+http:
+  routers:
+    spiderx-router:
+      entryPoints:
+        - websecure
+      rule: "Path(\`${spider_x}\`)"
+      middlewares:
+        - spiderx-auth
+      service: noop@internal
+      tls: {}
+
+  middlewares:
+    spiderx-auth:
+      basicAuth:
+        realm: "Restricted"
+        users:
+          - "${auth_user}:${auth_hash}"
+
+tls:
+  options:
+    default:
+      minVersion: VersionTLS12
+      alpnProtocols:
+        - h2
+        - http/1.1
+EOF
+}
+
+write_traefik_docker_compose() {
+    local dir="$1"
+    local container="$2"
+
+    cat >"$dir/docker-compose.yml" <<EOF
+services:
+    traefik:
+        image: $TRAEFIK_IMAGE
+        container_name: $container
+        hostname: $container
+        restart: unless-stopped
+        volumes:
+            - ./traefik.yml:/etc/traefik/traefik.yml:ro
+            - ./dynamic.yml:/etc/traefik/dynamic.yml:ro
+        network_mode: host
+        healthcheck:
+            test: ["CMD", "nc", "-z", "127.0.0.1", "$SELFSTEAL_PORT"]
+            interval: 2s
+            timeout: 5s
+            retries: 15
+            start_period: 5s
+        logging:
+            driver: 'json-file'
+            options:
+                max-size: '100m'
+                max-file: '5'
+EOF
+
+    create_makefile "$dir"
+}
+
+setup_traefik_selfsteal() {
+    write_traefik_config "$SELFSTEAL_DIR" "$REALITY_SPIDER_X"
+    write_traefik_docker_compose "$SELFSTEAL_DIR" "traefik-selfsteal"
+
+    if ! start_container "$SELFSTEAL_DIR" "Traefik"; then
+        show_error "$(t selfsteal_installation_stopped)"
+        exit 1
+    fi
+
+    WEB_SERVER_STATUS=$(docker compose -f "$SELFSTEAL_DIR/docker-compose.yml" ps --services --filter "status=running" | grep -q "traefik" && echo "running" || echo "stopped")
+
+    if [ "$WEB_SERVER_STATUS" = "running" ]; then
+        echo -e "${LIGHT_GREEN}$(t traefik_cert_info) ${BOLD_GREEN}TRAEFIK DEFAULT CERT (127.0.0.1:$SELFSTEAL_PORT)${NC}"
+        echo -e "${LIGHT_GREEN}$(t selfsteal_directory_info) ${BOLD_GREEN}$SELFSTEAL_DIR${NC}"
+        echo
+    fi
+}
+
 # Including module: web-server.sh
 
 
@@ -5050,6 +5227,8 @@ web_server_title() {
         echo "Caddy"
     elif [ "$WEB_SERVER" = "nginx" ]; then
         echo "Nginx"
+    elif [ "$WEB_SERVER" = "traefik" ]; then
+        echo "Traefik"
     else
         echo "Angie"
     fi
@@ -7447,6 +7626,11 @@ setup_selfsteal() {
         return
     fi
 
+    if [ "$vless_mode" = "reality-traefik" ]; then
+        setup_traefik_selfsteal
+        return
+    fi
+
     if [ "$WEB_SERVER" = "caddy" ]; then
         setup_caddy_selfsteal "$vless_mode"
     else
@@ -7505,6 +7689,38 @@ generate_xhttp_api_path() {
     echo "/api/v2/${resources[$r_idx]}/${slug}/${actions[$a_idx]}/"
 }
 
+select_node_reality_mode() {
+    echo -e "${BOLD_BLUE}$(t node_reality_mode_title)${NC}"
+    echo
+    echo -e "  ${BOLD_GREEN}1)${NC} $(t node_reality_mode_selfsteal)"
+    echo -e "     ${YELLOW}$(t node_reality_mode_selfsteal_desc)${NC}"
+    echo
+    echo -e "  ${BOLD_GREEN}2)${NC} $(t node_reality_mode_traefik)"
+    echo -e "     ${YELLOW}$(t node_reality_mode_traefik_desc)${NC}"
+    echo
+
+    while true; do
+        read -p "$(echo -e "${ORANGE}$(t main_menu_select_option) ${NC}")" reality_choice
+        case $reality_choice in
+        1)
+            NODE_VLESS_MODE="reality"
+            REALITY_SPIDER_X="/$(openssl rand -hex 8)"
+            break
+            ;;
+        2)
+            NODE_VLESS_MODE="reality-traefik"
+            WEB_SERVER="traefik"
+            REALITY_SPIDER_X="/$(openssl rand -hex 8)"
+            break
+            ;;
+        *)
+            echo -e "${BOLD_RED}$(t error_invalid_choice)${NC}"
+            ;;
+        esac
+    done
+    echo
+}
+
 select_node_vless_mode() {
     echo -e "${BOLD_BLUE}$(t node_vless_mode_title)${NC}"
     echo
@@ -7525,8 +7741,9 @@ select_node_vless_mode() {
         read -p "$(echo -e "${ORANGE}$(t main_menu_select_option) ${NC}")" choice
         case $choice in
         1)
-            NODE_VLESS_MODE="reality"
-            break
+            echo
+            select_node_reality_mode
+            return
             ;;
         2)
             NODE_VLESS_MODE="tls"
@@ -7694,6 +7911,152 @@ start_node_and_show_results() {
 
     echo -e "${LIGHT_GREEN}$(t node_port_info) ${BOLD_GREEN}$NODE_PORT${NC}"
     echo -e "${LIGHT_GREEN}$(t node_directory_info) ${BOLD_GREEN}$REMNANODE_DIR${NC}"
+    echo
+}
+
+show_node_reality_inbound() {
+    local private_key="<privKey>"
+    local public_key=""
+    local keys_result=""
+    if keys_result=$(generate_vless_keys 2>/dev/null) && [ -n "$keys_result" ]; then
+        private_key="${keys_result%%:*}"
+        public_key="${keys_result#*:}"
+    fi
+    local short_id
+    short_id=$(openssl rand -hex 8)
+
+    echo -e "${BOLD_GREEN}$(t node_reality_profile_title)${NC}"
+    echo -e "${YELLOW}$(t node_reality_profile_hint)${NC}"
+    echo
+    cat <<EOF
+{
+  "tag": "INBOUND-<LOC_NAME>-VLESS",
+  "port": 443,
+  "listen": "0.0.0.0",
+  "protocol": "vless",
+  "settings": {
+    "flow": "xtls-rprx-vision",
+    "clients": [],
+    "decryption": "none"
+  },
+  "sniffing": {
+    "enabled": true,
+    "destOverride": [
+      "http",
+      "tls",
+      "quic"
+    ]
+  },
+  "streamSettings": {
+    "network": "raw",
+    "security": "reality",
+    "tcpSettings": {
+      "acceptProxyProtocol": false
+    },
+    "realitySettings": {
+      "dest": "$SELFSTEAL_PORT",
+      "show": false,
+      "xver": 0,
+      "minClientVer": "0.0.0",
+      "spiderX": "$REALITY_SPIDER_X",
+      "shortIds": [
+        "$short_id"
+      ],
+      "privateKey": "$private_key",
+      "serverNames": [
+        "",
+        "$SELF_STEAL_DOMAIN"
+      ]
+    }
+  }
+}
+EOF
+    echo
+    echo -e "${YELLOW}$(t node_reality_profile_host) ${BOLD_GREEN}$SELF_STEAL_DOMAIN${NC}"
+    if [ -n "$public_key" ]; then
+        echo -e "${YELLOW}$(t node_xhttp_profile_pbk) ${BOLD_GREEN}$public_key${NC}"
+    fi
+    echo -e "${YELLOW}$(t node_xhttp_profile_sid) ${BOLD_GREEN}$short_id${NC}"
+    echo -e "${YELLOW}$(t node_reality_profile_spiderx) ${BOLD_GREEN}$REALITY_SPIDER_X${NC} ${YELLOW}(HTTP 401)${NC}"
+    echo
+}
+
+show_node_reality_traefik_inbound() {
+    local private_key="<privKey>"
+    local public_key=""
+    local keys_result=""
+    if keys_result=$(generate_vless_keys 2>/dev/null) && [ -n "$keys_result" ]; then
+        private_key="${keys_result%%:*}"
+        public_key="${keys_result#*:}"
+    fi
+    local short_id
+    short_id=$(openssl rand -hex 8)
+
+    local server_ip
+    server_ip=$(curl -s -4 --max-time 5 ifconfig.me || curl -s -4 --max-time 5 api.ipify.org || curl -s -4 --max-time 5 ipinfo.io/ip || true)
+    if ! [[ "$server_ip" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+        server_ip="<SERVER_IP>"
+    fi
+
+    local random_ip
+    random_ip="$(( (RANDOM % 200) + 20 )).$(( RANDOM % 256 )).$(( RANDOM % 256 )).$(( (RANDOM % 254) + 1 ))"
+
+    echo -e "${BOLD_GREEN}$(t node_reality_traefik_profile_title)${NC}"
+    echo -e "${YELLOW}$(t node_reality_traefik_profile_hint)${NC}"
+    echo
+    cat <<EOF
+{
+  "tag": "INBOUND-<LOC_NAME>-VLESS",
+  "port": 443,
+  "listen": "0.0.0.0",
+  "protocol": "vless",
+  "settings": {
+    "flow": "xtls-rprx-vision",
+    "clients": [],
+    "decryption": "none"
+  },
+  "sniffing": {
+    "enabled": true,
+    "destOverride": [
+      "http",
+      "tls",
+      "quic"
+    ]
+  },
+  "streamSettings": {
+    "network": "raw",
+    "security": "reality",
+    "tcpSettings": {
+      "acceptProxyProtocol": false
+    },
+    "realitySettings": {
+      "dest": "$SELFSTEAL_PORT",
+      "show": false,
+      "xver": 0,
+      "minClientVer": "0.0.0",
+      "spiderX": "$REALITY_SPIDER_X",
+      "shortIds": [
+        "$short_id"
+      ],
+      "privateKey": "$private_key",
+      "serverNames": [
+        ""
+      ]
+    }
+  }
+}
+EOF
+    echo
+    echo -e "${BOLD_GREEN}$(t node_reality_traefik_host_title)${NC}"
+    echo -e "  ${YELLOW}address:${NC}              ${BOLD_GREEN}$server_ip${NC}"
+    echo -e "  ${YELLOW}port:${NC}                 ${BOLD_GREEN}443${NC}"
+    echo -e "  ${YELLOW}serverName (SNI):${NC}     ${BOLD_GREEN}$random_ip${NC} ${YELLOW}$(t node_reality_traefik_sni_hint)${NC}"
+    echo -e "  ${YELLOW}flow:${NC}                 ${BOLD_GREEN}xtls-rprx-vision${NC}"
+    if [ -n "$public_key" ]; then
+        echo -e "  ${YELLOW}Public Key (pbk):${NC}     ${BOLD_GREEN}$public_key${NC}"
+    fi
+    echo -e "  ${YELLOW}Short ID (sid):${NC}       ${BOLD_GREEN}$short_id${NC}"
+    echo -e "  ${YELLOW}SpiderX:${NC}              ${BOLD_GREEN}$REALITY_SPIDER_X${NC} ${YELLOW}(HTTP 401)${NC}"
     echo
 }
 
@@ -7920,7 +8283,11 @@ setup_node() {
         return 1
     fi
 
-    collect_node_selfsteal_domain
+    select_node_vless_mode
+
+    if [ "$NODE_VLESS_MODE" != "reality-traefik" ]; then
+        collect_node_selfsteal_domain
+    fi
 
     collect_panel_ip
 
@@ -7928,9 +8295,7 @@ setup_node() {
 
     check_node_ports
 
-    select_node_vless_mode
-
-    if [ "$NODE_VLESS_MODE" != "xhttp-nginx" ]; then
+    if [ "$NODE_VLESS_MODE" != "xhttp-nginx" ] && [ "$NODE_VLESS_MODE" != "reality-traefik" ]; then
         select_web_server
     fi
 
@@ -7951,7 +8316,11 @@ setup_node() {
     # Start node (waits for the web server)
     start_node_and_show_results
 
-    if [ "$NODE_VLESS_MODE" = "tls" ]; then
+    if [ "$NODE_VLESS_MODE" = "reality" ]; then
+        show_node_reality_inbound
+    elif [ "$NODE_VLESS_MODE" = "reality-traefik" ]; then
+        show_node_reality_traefik_inbound
+    elif [ "$NODE_VLESS_MODE" = "tls" ]; then
         show_node_tls_inbound
     elif [ "$NODE_VLESS_MODE" = "xhttp" ]; then
         show_node_xhttp_inbound
@@ -7964,6 +8333,7 @@ setup_node() {
     unset SELF_STEAL_DOMAIN
     unset NODE_VLESS_MODE
     unset XHTTP_PATH
+    unset REALITY_SPIDER_X
     unset WEB_SERVER
     unset NGINX_HTTPS_READY
 

@@ -107,7 +107,7 @@ remove_previous_installation() {
         done
 
         # Force cleanup of remaining containers (if any)
-        local containers=("remnawave-subscription-page" "remnawave" "remnawave-db" "remnawave-redis" "remnanode" "angie-remnawave" "angie-selfsteal" "caddy-remnawave" "remnawave-caddy" "caddy-selfsteal" "nginx-selfsteal")
+        local containers=("remnawave-subscription-page" "remnawave" "remnawave-db" "remnawave-redis" "remnanode" "angie-remnawave" "angie-selfsteal" "caddy-remnawave" "remnawave-caddy" "caddy-selfsteal" "nginx-selfsteal" "traefik-selfsteal")
         for container in "${containers[@]}"; do
             if docker ps -a --format '{{.Names}}' | grep -q "^$container$"; then
                 docker stop "$container" >/dev/null 2>&1 && docker rm "$container" >/dev/null 2>&1 &

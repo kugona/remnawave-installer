@@ -23,6 +23,39 @@ generate_xhttp_api_path() {
     echo "/api/v2/${resources[$r_idx]}/${slug}/${actions[$a_idx]}/"
 }
 
+# Select REALITY deployment branch: self-steal with domain or domainless Traefik
+select_node_reality_mode() {
+    echo -e "${BOLD_BLUE}$(t node_reality_mode_title)${NC}"
+    echo
+    echo -e "  ${BOLD_GREEN}1)${NC} $(t node_reality_mode_selfsteal)"
+    echo -e "     ${YELLOW}$(t node_reality_mode_selfsteal_desc)${NC}"
+    echo
+    echo -e "  ${BOLD_GREEN}2)${NC} $(t node_reality_mode_traefik)"
+    echo -e "     ${YELLOW}$(t node_reality_mode_traefik_desc)${NC}"
+    echo
+
+    while true; do
+        read -p "$(echo -e "${ORANGE}$(t main_menu_select_option) ${NC}")" reality_choice
+        case $reality_choice in
+        1)
+            NODE_VLESS_MODE="reality"
+            REALITY_SPIDER_X="/$(openssl rand -hex 8)"
+            break
+            ;;
+        2)
+            NODE_VLESS_MODE="reality-traefik"
+            WEB_SERVER="traefik"
+            REALITY_SPIDER_X="/$(openssl rand -hex 8)"
+            break
+            ;;
+        *)
+            echo -e "${BOLD_RED}$(t error_invalid_choice)${NC}"
+            ;;
+        esac
+    done
+    echo
+}
+
 # Select which VLESS transport the web server is set up for
 select_node_vless_mode() {
     echo -e "${BOLD_BLUE}$(t node_vless_mode_title)${NC}"
@@ -44,8 +77,9 @@ select_node_vless_mode() {
         read -p "$(echo -e "${ORANGE}$(t main_menu_select_option) ${NC}")" choice
         case $choice in
         1)
-            NODE_VLESS_MODE="reality"
-            break
+            echo
+            select_node_reality_mode
+            return
             ;;
         2)
             NODE_VLESS_MODE="tls"
@@ -216,6 +250,154 @@ start_node_and_show_results() {
 
     echo -e "${LIGHT_GREEN}$(t node_port_info) ${BOLD_GREEN}$NODE_PORT${NC}"
     echo -e "${LIGHT_GREEN}$(t node_directory_info) ${BOLD_GREEN}$REMNANODE_DIR${NC}"
+    echo
+}
+
+# Print the inbound to use in the panel's config profile for a VLESS REALITY self-steal node (with no-SNI support)
+show_node_reality_inbound() {
+    local private_key="<privKey>"
+    local public_key=""
+    local keys_result=""
+    if keys_result=$(generate_vless_keys 2>/dev/null) && [ -n "$keys_result" ]; then
+        private_key="${keys_result%%:*}"
+        public_key="${keys_result#*:}"
+    fi
+    local short_id
+    short_id=$(openssl rand -hex 8)
+
+    echo -e "${BOLD_GREEN}$(t node_reality_profile_title)${NC}"
+    echo -e "${YELLOW}$(t node_reality_profile_hint)${NC}"
+    echo
+    cat <<EOF
+{
+  "tag": "INBOUND-<LOC_NAME>-VLESS",
+  "port": 443,
+  "listen": "0.0.0.0",
+  "protocol": "vless",
+  "settings": {
+    "flow": "xtls-rprx-vision",
+    "clients": [],
+    "decryption": "none"
+  },
+  "sniffing": {
+    "enabled": true,
+    "destOverride": [
+      "http",
+      "tls",
+      "quic"
+    ]
+  },
+  "streamSettings": {
+    "network": "raw",
+    "security": "reality",
+    "tcpSettings": {
+      "acceptProxyProtocol": false
+    },
+    "realitySettings": {
+      "dest": "$SELFSTEAL_PORT",
+      "show": false,
+      "xver": 0,
+      "minClientVer": "0.0.0",
+      "spiderX": "$REALITY_SPIDER_X",
+      "shortIds": [
+        "$short_id"
+      ],
+      "privateKey": "$private_key",
+      "serverNames": [
+        "",
+        "$SELF_STEAL_DOMAIN"
+      ]
+    }
+  }
+}
+EOF
+    echo
+    echo -e "${YELLOW}$(t node_reality_profile_host) ${BOLD_GREEN}$SELF_STEAL_DOMAIN${NC}"
+    if [ -n "$public_key" ]; then
+        echo -e "${YELLOW}$(t node_xhttp_profile_pbk) ${BOLD_GREEN}$public_key${NC}"
+    fi
+    echo -e "${YELLOW}$(t node_xhttp_profile_sid) ${BOLD_GREEN}$short_id${NC}"
+    echo -e "${YELLOW}$(t node_reality_profile_spiderx) ${BOLD_GREEN}$REALITY_SPIDER_X${NC} ${YELLOW}(HTTP 401)${NC}"
+    echo
+}
+
+# Print the inbound and outbound/host settings for a domainless VLESS REALITY (Traefik) node
+show_node_reality_traefik_inbound() {
+    local private_key="<privKey>"
+    local public_key=""
+    local keys_result=""
+    if keys_result=$(generate_vless_keys 2>/dev/null) && [ -n "$keys_result" ]; then
+        private_key="${keys_result%%:*}"
+        public_key="${keys_result#*:}"
+    fi
+    local short_id
+    short_id=$(openssl rand -hex 8)
+
+    local server_ip
+    server_ip=$(curl -s -4 --max-time 5 ifconfig.me || curl -s -4 --max-time 5 api.ipify.org || curl -s -4 --max-time 5 ipinfo.io/ip || true)
+    if ! [[ "$server_ip" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+        server_ip="<SERVER_IP>"
+    fi
+
+    local random_ip
+    random_ip="$(( (RANDOM % 200) + 20 )).$(( RANDOM % 256 )).$(( RANDOM % 256 )).$(( (RANDOM % 254) + 1 ))"
+
+    echo -e "${BOLD_GREEN}$(t node_reality_traefik_profile_title)${NC}"
+    echo -e "${YELLOW}$(t node_reality_traefik_profile_hint)${NC}"
+    echo
+    cat <<EOF
+{
+  "tag": "INBOUND-<LOC_NAME>-VLESS",
+  "port": 443,
+  "listen": "0.0.0.0",
+  "protocol": "vless",
+  "settings": {
+    "flow": "xtls-rprx-vision",
+    "clients": [],
+    "decryption": "none"
+  },
+  "sniffing": {
+    "enabled": true,
+    "destOverride": [
+      "http",
+      "tls",
+      "quic"
+    ]
+  },
+  "streamSettings": {
+    "network": "raw",
+    "security": "reality",
+    "tcpSettings": {
+      "acceptProxyProtocol": false
+    },
+    "realitySettings": {
+      "dest": "$SELFSTEAL_PORT",
+      "show": false,
+      "xver": 0,
+      "minClientVer": "0.0.0",
+      "spiderX": "$REALITY_SPIDER_X",
+      "shortIds": [
+        "$short_id"
+      ],
+      "privateKey": "$private_key",
+      "serverNames": [
+        ""
+      ]
+    }
+  }
+}
+EOF
+    echo
+    echo -e "${BOLD_GREEN}$(t node_reality_traefik_host_title)${NC}"
+    echo -e "  ${YELLOW}address:${NC}              ${BOLD_GREEN}$server_ip${NC}"
+    echo -e "  ${YELLOW}port:${NC}                 ${BOLD_GREEN}443${NC}"
+    echo -e "  ${YELLOW}serverName (SNI):${NC}     ${BOLD_GREEN}$random_ip${NC} ${YELLOW}$(t node_reality_traefik_sni_hint)${NC}"
+    echo -e "  ${YELLOW}flow:${NC}                 ${BOLD_GREEN}xtls-rprx-vision${NC}"
+    if [ -n "$public_key" ]; then
+        echo -e "  ${YELLOW}Public Key (pbk):${NC}     ${BOLD_GREEN}$public_key${NC}"
+    fi
+    echo -e "  ${YELLOW}Short ID (sid):${NC}       ${BOLD_GREEN}$short_id${NC}"
+    echo -e "  ${YELLOW}SpiderX:${NC}              ${BOLD_GREEN}$REALITY_SPIDER_X${NC} ${YELLOW}(HTTP 401)${NC}"
     echo
 }
 
@@ -445,7 +627,11 @@ setup_node() {
         return 1
     fi
 
-    collect_node_selfsteal_domain
+    select_node_vless_mode
+
+    if [ "$NODE_VLESS_MODE" != "reality-traefik" ]; then
+        collect_node_selfsteal_domain
+    fi
 
     collect_panel_ip
 
@@ -453,9 +639,7 @@ setup_node() {
 
     check_node_ports
 
-    select_node_vless_mode
-
-    if [ "$NODE_VLESS_MODE" != "xhttp-nginx" ]; then
+    if [ "$NODE_VLESS_MODE" != "xhttp-nginx" ] && [ "$NODE_VLESS_MODE" != "reality-traefik" ]; then
         select_web_server
     fi
 
@@ -476,7 +660,11 @@ setup_node() {
     # Start node (waits for the web server)
     start_node_and_show_results
 
-    if [ "$NODE_VLESS_MODE" = "tls" ]; then
+    if [ "$NODE_VLESS_MODE" = "reality" ]; then
+        show_node_reality_inbound
+    elif [ "$NODE_VLESS_MODE" = "reality-traefik" ]; then
+        show_node_reality_traefik_inbound
+    elif [ "$NODE_VLESS_MODE" = "tls" ]; then
         show_node_tls_inbound
     elif [ "$NODE_VLESS_MODE" = "xhttp" ]; then
         show_node_xhttp_inbound
@@ -489,6 +677,7 @@ setup_node() {
     unset SELF_STEAL_DOMAIN
     unset NODE_VLESS_MODE
     unset XHTTP_PATH
+    unset REALITY_SPIDER_X
     unset WEB_SERVER
     unset NGINX_HTTPS_READY
 

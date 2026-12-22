@@ -32,6 +32,7 @@ MODULES = $(LIB_DIR)/constants.sh \
           $(LIB_DIR)/angie.sh \
           $(LIB_DIR)/caddy.sh \
           $(LIB_DIR)/nginx.sh \
+          $(LIB_DIR)/traefik.sh \
           $(LIB_DIR)/web-server.sh \
 		  $(MODULES_DIR)/tools/run-cli.sh \
 		  $(MODULES_DIR)/tools/enable-bbr.sh \

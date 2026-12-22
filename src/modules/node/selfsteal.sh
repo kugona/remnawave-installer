@@ -7,6 +7,7 @@
 # SELFSTEAL_PORT is defined in constants.sh
 
 # vless_mode - reality or xhttp (web server serves TLS+H2 on 127.0.0.1:$SELFSTEAL_PORT as REALITY target)
+#              reality-traefik (Traefik serves TLS+H2 on 127.0.0.1:$SELFSTEAL_PORT with TRAEFIK DEFAULT CERT, no domain)
 #              tls (Xray serves TLS itself and falls back to plain HTTP)
 #              or xhttp-nginx (Nginx serves TLS 1.3 + HTTP/2 on port 443 and proxies XHTTP to Xray UDS)
 setup_selfsteal() {
@@ -17,6 +18,11 @@ setup_selfsteal() {
 
     if [ "$vless_mode" = "xhttp-nginx" ]; then
         setup_nginx_xhttp_selfsteal
+        return
+    fi
+
+    if [ "$vless_mode" = "reality-traefik" ]; then
+        setup_traefik_selfsteal
         return
     fi
 

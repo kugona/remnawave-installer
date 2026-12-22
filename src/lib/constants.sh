@@ -136,6 +136,8 @@ NGINX_IMAGE="nginx:stable-trixie"
 NGINX_SITE_DIR="/var/www/site"
 NGINX_CERTBOT_DIR="/var/www/certbot"
 
+TRAEFIK_IMAGE="traefik:v3"
+
 # Legacy directories (will be removed after refactoring)
 SELFSTEAL_DIR="/opt/remnanode/selfsteal"
 LOCAL_REMNANODE_DIR="$REMNAWAVE_DIR/node"

@@ -73,10 +73,30 @@ write_caddy_snippets() {
         header_up X-Real-IP {remote_host}
     }
 }
+EOF
+
+    if [ -n "${REALITY_SPIDER_X:-}" ]; then
+        cat <<EOF
+
+(deny) {
+    handle $REALITY_SPIDER_X {
+        respond 401
+    }
+    handle {
+        respond 403
+    }
+}
+EOF
+    else
+        cat <<'EOF'
 
 (deny) {
     respond 403
 }
+EOF
+    fi
+
+    cat <<'EOF'
 
 (subscription) {
     encode zstd gzip

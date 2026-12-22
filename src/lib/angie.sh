@@ -146,11 +146,23 @@ proxy_set_header X-Forwarded-Proto $scheme;
 proxy_set_header X-Forwarded-Host $host;
 EOF
 
-    cat >"$dir/snippets/deny.conf" <<'EOF'
+    if [ -n "${REALITY_SPIDER_X:-}" ]; then
+        cat >"$dir/snippets/deny.conf" <<EOF
+location = $REALITY_SPIDER_X {
+    return 401;
+}
+
 location / {
     return 403;
 }
 EOF
+    else
+        cat >"$dir/snippets/deny.conf" <<'EOF'
+location / {
+    return 403;
+}
+EOF
+    fi
 
     cat >"$dir/snippets/subscription.conf" <<'EOF'
 location = / {

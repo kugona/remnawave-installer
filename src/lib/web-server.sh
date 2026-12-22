@@ -39,6 +39,8 @@ web_server_title() {
         echo "Caddy"
     elif [ "$WEB_SERVER" = "nginx" ]; then
         echo "Nginx"
+    elif [ "$WEB_SERVER" = "traefik" ]; then
+        echo "Traefik"
     else
         echo "Angie"
     fi
