@@ -1,0 +1,16 @@
+{
+  "name": "Bitpress Media & File Converter",
+  "short_name": "Bitpress",
+  "description": "High-throughput browser media transcoder, image optimizer, audio processor, archive packager and data converter.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F8F9FA",
+  "theme_color": "#0B57D0",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

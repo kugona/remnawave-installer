@@ -29,6 +29,7 @@ MODULES = $(LIB_DIR)/constants.sh \
           $(LIB_DIR)/validation.sh \
           $(LIB_DIR)/misc.sh \
           $(LIB_DIR)/vless.sh \
+          $(LIB_DIR)/fallback-site.sh \
           $(LIB_DIR)/angie.sh \
           $(LIB_DIR)/caddy.sh \
           $(LIB_DIR)/nginx.sh \

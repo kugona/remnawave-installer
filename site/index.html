@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Bitpress is a fast local-first media transcoder, batch image optimizer, studio audio converter, archive packager, and structured data toolkit.">
+  <meta name="theme-color" content="#0B57D0">
+  <title>Bitpress — Media &amp; File Converter</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@8..144,300..800&family=Google+Sans+Code:wght@400;500&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,300..600,0..1,-50..200&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top App Bar -->
+    <header class="top-bar" role="banner">
+      <div class="top-bar-inner">
+        <a href="#workspace" class="brand" data-nav="workspace" aria-label="Bitpress Home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 40 40" fill="none">
+              <rect width="40" height="40" rx="12" fill="currentColor" class="brand-bg"/>
+              <rect x="8" y="9" width="14" height="14" rx="4.5" fill="var(--md-sys-color-primary-container)"/>
+              <rect x="18" y="17" width="14" height="14" rx="7" fill="var(--md-sys-color-secondary-container)"/>
+              <path d="M17.5 21h6m0 0-2.2-2.2M23.5 21l-2.2 2.2" stroke="var(--md-sys-color-on-primary-container)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <span class="brand-text">
+            <span class="brand-name">Bitpress</span>
+            <span class="brand-tag" data-i18n="brand_tag">Media Engine</span>
+          </span>
+        </a>
+
+        <nav class="nav-pills" aria-label="Primary navigation">
+          <button type="button" class="nav-pill is-active" data-nav="workspace">
+            <span class="material-symbols-rounded" aria-hidden="true">tune</span>
+            <span data-i18n="nav_workspace">Workspace</span>
+          </button>
+          <button type="button" class="nav-pill" data-nav="presets">
+            <span class="material-symbols-rounded" aria-hidden="true">stacks</span>
+            <span data-i18n="nav_presets">Presets</span>
+          </button>
+          <button type="button" class="nav-pill" data-nav="formats">
+            <span class="material-symbols-rounded" aria-hidden="true">grid_view</span>
+            <span data-i18n="nav_formats">Formats</span>
+          </button>
+          <button type="button" class="nav-pill" data-nav="api">
+            <span class="material-symbols-rounded" aria-hidden="true">terminal</span>
+            <span data-i18n="nav_api">CLI &amp; API</span>
+          </button>
+        </nav>
+
+        <div class="top-actions">
+          <div class="engine-chip" id="engineStatusChip" title="Browser hardware codecs and streams">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="engineStatusText" data-i18n="engine_ready">Local Engine</span>
+          </div>
+
+          <button type="button" class="icon-pill-btn" id="langToggle" aria-label="Switch language" title="Switch language (EN / RU)">
+            <span class="material-symbols-rounded" aria-hidden="true">translate</span>
+            <span id="langLabel">EN</span>
+          </button>
+
+          <button type="button" class="icon-btn" id="themeToggle" aria-label="Toggle color theme" title="Toggle light/dark theme">
+            <span class="material-symbols-rounded" id="themeIcon" aria-hidden="true">dark_mode</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content" id="mainContent">
+      <!-- ==================== VIEW: WORKSPACE ==================== -->
+      <section class="view-section is-active" id="view-workspace" aria-label="Converter workspace">
+        <div class="workspace-header">
+          <div class="workspace-heading">
+            <div class="eyebrow-row">
+              <span class="tonal-badge badge-blue">
+                <span class="material-symbols-rounded" aria-hidden="true">bolt</span>
+                <span data-i18n="badge_pipeline">Batch Transcode Pipeline</span>
+              </span>
+              <span class="tonal-badge badge-green">
+                <span class="material-symbols-rounded" aria-hidden="true">verified_user</span>
+                <span data-i18n="badge_zero_retention">Client-side &amp; Chunked I/O</span>
+              </span>
+            </div>
+            <h1 class="display-title" data-i18n="hero_title">Convert media, archives &amp; datasets at full fidelity.</h1>
+            <p class="hero-subtitle" data-i18n="hero_subtitle">
+              Transcode high-resolution images, 24-bit studio audio, video clips, ZIP bundles, and structured data directly in your browser—with live visual comparison, waveform inspection, and lossless packaging.
+            </p>
+          </div>
+
+          <div class="workspace-quick-bar">
+            <button type="button" class="md-btn md-btn-filled" id="btnPickFiles">
+              <span class="material-symbols-rounded" aria-hidden="true">upload_file</span>
+              <span data-i18n="btn_select_files">Select files</span>
+            </button>
+            <button type="button" class="md-btn md-btn-tonal" id="btnLoadSamples">
+              <span class="material-symbols-rounded" aria-hidden="true">science</span>
+              <span data-i18n="btn_try_samples">Load sample bundle</span>
+            </button>
+            <input type="file" id="fileInput" multiple hidden>
+          </div>
+        </div>
+
+        <!-- Telemetry Summary Strip -->
+        <div class="metrics-strip" aria-label="Session statistics">
+          <div class="metric-card">
+            <span class="material-symbols-rounded metric-icon icon-blue" aria-hidden="true">folder_open</span>
+            <div>
+              <div class="metric-label" data-i18n="stat_queued">Queued files</div>
+              <div class="metric-value" id="statCount">0</div>
+            </div>
+          </div>
+          <div class="metric-card">
+            <span class="material-symbols-rounded metric-icon icon-teal" aria-hidden="true">hard_drive</span>
+            <div>
+              <div class="metric-label" data-i18n="stat_input">Input volume</div>
+              <div class="metric-value" id="statInputSize">0 B</div>
+            </div>
+          </div>
+          <div class="metric-card">
+            <span class="material-symbols-rounded metric-icon icon-indigo" aria-hidden="true">output</span>
+            <div>
+              <div class="metric-label" data-i18n="stat_output">Output volume</div>
+              <div class="metric-value" id="statOutputSize">0 B</div>
+            </div>
+          </div>
+          <div class="metric-card">
+            <span class="material-symbols-rounded metric-icon icon-amber" aria-hidden="true">compress</span>
+            <div>
+              <div class="metric-label" data-i18n="stat_delta">Size delta</div>
+              <div class="metric-value" id="statDelta">—</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2-Column Studio Grid -->
+        <div class="studio-grid">
+          <!-- Left: Dropzone & Batch Queue -->
+          <div class="studio-primary">
+            <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Drop files here or click to browse">
+              <div class="dropzone-inner">
+                <div class="dropzone-shapes" aria-hidden="true">
+                  <span class="shape-chip sc-1"><span class="material-symbols-rounded">image</span></span>
+                  <span class="shape-chip sc-2"><span class="material-symbols-rounded">graphic_eq</span></span>
+                  <span class="shape-chip sc-3"><span class="material-symbols-rounded">movie</span></span>
+                  <span class="shape-chip sc-4"><span class="material-symbols-rounded">folder_zip</span></span>
+                </div>
+                <div class="dropzone-copy">
+                  <h2 class="dropzone-title" data-i18n="drop_title">Drop files anywhere to start a batch</h2>
+                  <p class="dropzone-desc" data-i18n="drop_desc">
+                    Supports PNG, JPEG, WebP, AVIF, SVG, BMP, WAV, MP3, FLAC, OGG, MP4, WebM, MOV, ZIP, JSON, CSV, YAML, XML &amp; arbitrary binary chunks. Paste with Ctrl+V.
+                  </p>
+                </div>
+                <div class="dropzone-meta">
+                  <span class="pill-tag">WebP · AVIF · ICO · PDF</span>
+                  <span class="pill-tag">24-bit WAV · AIFF · Opus</span>
+                  <span class="pill-tag">VP9 WebM · GIF89a</span>
+                  <span class="pill-tag">Deflate ZIP · SHA-256</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Queue Toolbar (visible when items exist) -->
+            <div class="queue-panel" id="queuePanel">
+              <div class="queue-toolbar">
+                <div class="queue-toolbar-left">
+                  <h2 class="section-heading" data-i18n="queue_heading">Processing queue</h2>
+                  <span class="count-pill" id="queueBadge">0</span>
+                  <div class="category-filters" id="queueFilters" role="tablist" aria-label="Filter queue">
+                    <button type="button" class="filter-chip is-selected" data-filter="all" data-i18n="filter_all">All</button>
+                    <button type="button" class="filter-chip" data-filter="image" data-i18n="filter_image">Images</button>
+                    <button type="button" class="filter-chip" data-filter="audio" data-i18n="filter_audio">Audio</button>
+                    <button type="button" class="filter-chip" data-filter="video" data-i18n="filter_video">Video</button>
+                    <button type="button" class="filter-chip" data-filter="archive" data-i18n="filter_archive">Archives</button>
+                    <button type="button" class="filter-chip" data-filter="data" data-i18n="filter_data">Data</button>
+                  </div>
+                </div>
+
+                <div class="queue-toolbar-right">
+                  <!-- MD3 Expressive Split Button -->
+                  <div class="split-btn-group" id="batchSplitGroup">
+                    <button type="button" class="md-btn md-btn-filled split-main" id="btnConvertAll" disabled>
+                      <span class="material-symbols-rounded" aria-hidden="true">play_arrow</span>
+                      <span data-i18n="btn_convert_all">Convert all</span>
+                    </button>
+                    <button type="button" class="md-btn md-btn-filled split-caret" id="btnBatchMenu" aria-label="Batch export options" aria-expanded="false" disabled>
+                      <span class="material-symbols-rounded" aria-hidden="true">keyboard_arrow_down</span>
+                    </button>
+                    <div class="dropdown-menu" id="batchMenu" role="menu">
+                      <button type="button" class="menu-item" id="actDownloadZip" role="menuitem">
+                        <span class="material-symbols-rounded" aria-hidden="true">folder_zip</span>
+                        <span data-i18n="menu_download_zip">Download outputs as ZIP</span>
+                      </button>
+                      <button type="button" class="menu-item" id="actPackRawZip" role="menuitem">
+                        <span class="material-symbols-rounded" aria-hidden="true">archive</span>
+                        <span data-i18n="menu_pack_raw">Archive original queue to ZIP</span>
+                      </button>
+                      <button type="button" class="menu-item" id="actMergePdf" role="menuitem">
+                        <span class="material-symbols-rounded" aria-hidden="true">picture_as_pdf</span>
+                        <span data-i18n="menu_merge_pdf">Merge queued images to PDF</span>
+                      </button>
+                      <div class="menu-divider"></div>
+                      <button type="button" class="menu-item menu-danger" id="actClearQueue" role="menuitem">
+                        <span class="material-symbols-rounded" aria-hidden="true">delete_sweep</span>
+                        <span data-i18n="menu_clear_queue">Clear queue</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- File Queue List -->
+              <div class="queue-list" id="queueList" aria-live="polite">
+                <div class="empty-queue" id="emptyQueueState">
+                  <span class="material-symbols-rounded empty-icon" aria-hidden="true">inbox</span>
+                  <div class="empty-title" data-i18n="empty_queue_title">No files in queue yet</div>
+                  <p class="empty-sub" data-i18n="empty_queue_sub">
+                    Drop media, datasets, or archives above—or load the built-in sample bundle to test WebP comparison, 48 kHz audio resampling, and CSV-to-JSON conversion.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Live Inspector & Conversion Parameters -->
+          <aside class="studio-inspector" id="inspectorPanel" aria-label="File inspector and encoding settings">
+            <div class="inspector-card">
+              <div class="inspector-header">
+                <div class="inspector-title-wrap">
+                  <span class="material-symbols-rounded inspector-cat-icon" id="inspectorIcon" aria-hidden="true">sliders</span>
+                  <div>
+                    <h2 class="inspector-title" id="inspectorTitle" data-i18n="inspector_idle_title">Pipeline Inspector</h2>
+                    <div class="inspector-meta" id="inspectorMeta" data-i18n="inspector_idle_meta">Select a file in the queue to configure codecs &amp; preview output</div>
+                  </div>
+                </div>
+                <button type="button" class="icon-btn" id="btnHashSelected" title="Compute SHA-256 &amp; CRC-32 checksums" hidden>
+                  <span class="material-symbols-rounded" aria-hidden="true">fingerprint</span>
+                </button>
+              </div>
+
+              <!-- Idle State -->
+              <div class="inspector-idle" id="inspectorIdle">
+                <div class="capability-list">
+                  <div class="cap-row">
+                    <span class="material-symbols-rounded cap-ico icon-teal" aria-hidden="true">compare</span>
+                    <div>
+                      <strong data-i18n="cap_img_title">Visual Image Studio</strong>
+                      <p data-i18n="cap_img_desc">Real-time before/after split preview, quality curve, resize, rotate, EXIF strip, BMP/ICO/PDF encoders.</p>
+                    </div>
+                  </div>
+                  <div class="cap-row">
+                    <span class="material-symbols-rounded cap-ico icon-indigo" aria-hidden="true">graphic_eq</span>
+                    <div>
+                      <strong data-i18n="cap_aud_title">Studio Audio DSP</strong>
+                      <p data-i18n="cap_aud_desc">Interactive waveform, 8–96 kHz resampling, 16/24/32-bit PCM WAV, AIFF, Opus WebM, peak normalization &amp; trim.</p>
+                    </div>
+                  </div>
+                  <div class="cap-row">
+                    <span class="material-symbols-rounded cap-ico icon-blue" aria-hidden="true">movie_filter</span>
+                    <div>
+                      <strong data-i18n="cap_vid_title">Video &amp; Frame Pipeline</strong>
+                      <p data-i18n="cap_vid_desc">VP9/VP8 WebM transcode, pure-JS LZW animated GIF89a export, WAV audio strip, and keyframe PNG pack.</p>
+                    </div>
+                  </div>
+                  <div class="cap-row">
+                    <span class="material-symbols-rounded cap-ico icon-amber" aria-hidden="true">folder_zip</span>
+                    <div>
+                      <strong data-i18n="cap_pkg_title">Archives, Data &amp; Chunks</strong>
+                      <p data-i18n="cap_pkg_desc">Native Deflate ZIP creation &amp; extraction, JSON/CSV/TSV/YAML/XML conversion, SHA-256 hashing &amp; multi-part chunking.</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Dynamic Inspector Body -->
+              <div class="inspector-body" id="inspectorBody" hidden>
+                <!-- Preview Canvas / Stage -->
+                <div class="preview-stage" id="previewStage"></div>
+
+                <!-- Format Connected Button Group -->
+                <div class="control-block" id="formatControlBlock">
+                  <div class="control-label-row">
+                    <label class="control-label" data-i18n="lbl_target_format">Target format</label>
+                    <span class="control-hint" id="formatMimeHint"></span>
+                  </div>
+                  <div class="connected-group" id="formatButtonGroup" role="radiogroup" aria-label="Target output format"></div>
+                </div>
+
+                <!-- Dynamic Per-Category Settings -->
+                <div class="settings-stack" id="settingsStack"></div>
+
+                <!-- Checksum Drawer (expandable) -->
+                <div class="checksum-box" id="checksumBox" hidden>
+                  <div class="checksum-row">
+                    <span class="checksum-key">SHA-256</span>
+                    <code class="checksum-val" id="hashSha256">—</code>
+                    <button type="button" class="icon-btn-sm" data-copy-target="hashSha256" title="Copy SHA-256">
+                      <span class="material-symbols-rounded">content_copy</span>
+                    </button>
+                  </div>
+                  <div class="checksum-row">
+                    <span class="checksum-key">CRC-32</span>
+                    <code class="checksum-val" id="hashCrc32">—</code>
+                    <button type="button" class="icon-btn-sm" data-copy-target="hashCrc32" title="Copy CRC-32">
+                      <span class="material-symbols-rounded">content_copy</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Inspector Action Bar -->
+                <div class="inspector-actions">
+                  <button type="button" class="md-btn md-btn-filled flex-1" id="btnConvertSelected">
+                    <span class="material-symbols-rounded" aria-hidden="true">transform</span>
+                    <span data-i18n="btn_convert_file">Convert file</span>
+                  </button>
+                  <button type="button" class="md-btn md-btn-tonal" id="btnDownloadSelected" hidden>
+                    <span class="material-symbols-rounded" aria-hidden="true">download</span>
+                    <span data-i18n="btn_download">Download</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW: PRESETS ==================== -->
+      <section class="view-section" id="view-presets" aria-label="Conversion presets">
+        <div class="page-intro">
+          <span class="tonal-badge badge-indigo">
+            <span class="material-symbols-rounded" aria-hidden="true">stacks</span>
+            <span data-i18n="presets_badge">Production Profiles</span>
+          </span>
+          <h1 class="page-title" data-i18n="presets_title">Curated Encoding Presets</h1>
+          <p class="page-desc" data-i18n="presets_desc">
+            Apply standardized output targets across your active queue in one click. Profiles match common web delivery, studio mastering, archival, and dataset distribution specs.
+          </p>
+        </div>
+
+        <div class="presets-grid" id="presetsGrid"></div>
+      </section>
+
+      <!-- ==================== VIEW: FORMATS ==================== -->
+      <section class="view-section" id="view-formats" aria-label="Supported formats matrix">
+        <div class="page-intro">
+          <span class="tonal-badge badge-teal">
+            <span class="material-symbols-rounded" aria-hidden="true">grid_view</span>
+            <span data-i18n="formats_badge">Codec &amp; Container Support</span>
+          </span>
+          <h1 class="page-title" data-i18n="formats_title">Supported Formats &amp; Runtime Capabilities</h1>
+          <p class="page-desc" data-i18n="formats_desc">
+            Live feature probe of your browser's native encoders alongside Bitpress built-in binary writers (BMP, ICO, PDF 1.4, PCM/Float WAV, AIFF, GIF89a, Deflate ZIP).
+          </p>
+        </div>
+
+        <div class="formats-toolbar">
+          <div class="search-field">
+            <span class="material-symbols-rounded" aria-hidden="true">search</span>
+            <input type="search" id="formatSearch" placeholder="Filter by extension, codec, or MIME type..." autocomplete="off">
+          </div>
+          <div class="category-filters" id="formatCatFilter">
+            <button type="button" class="filter-chip is-selected" data-fcat="all" data-i18n="filter_all">All</button>
+            <button type="button" class="filter-chip" data-fcat="image" data-i18n="filter_image">Images</button>
+            <button type="button" class="filter-chip" data-fcat="audio" data-i18n="filter_audio">Audio</button>
+            <button type="button" class="filter-chip" data-fcat="video" data-i18n="filter_video">Video</button>
+            <button type="button" class="filter-chip" data-fcat="archive" data-i18n="filter_archive">Archives</button>
+            <button type="button" class="filter-chip" data-fcat="data" data-i18n="filter_data">Data</button>
+          </div>
+        </div>
+
+        <div class="formats-table-card">
+          <table class="md-table" id="formatsTable">
+            <thead>
+              <tr>
+                <th data-i18n="th_format">Format</th>
+                <th data-i18n="th_category">Category</th>
+                <th data-i18n="th_mime">MIME Type</th>
+                <th data-i18n="th_direction">Direction</th>
+                <th data-i18n="th_engine">Encoder / Runtime</th>
+                <th data-i18n="th_status">Browser Support</th>
+              </tr>
+            </thead>
+            <tbody id="formatsTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW: CLI & API ==================== -->
+      <section class="view-section" id="view-api" aria-label="CLI and batch transfer documentation">
+        <div class="page-intro">
+          <span class="tonal-badge badge-amber">
+            <span class="material-symbols-rounded" aria-hidden="true">terminal</span>
+            <span data-i18n="api_badge">High-Throughput Automation</span>
+          </span>
+          <h1 class="page-title" data-i18n="api_title">Streaming CLI &amp; Chunked Transfer Reference</h1>
+          <p class="page-desc" data-i18n="api_desc">
+            Designed for multi-gigabyte asset pipelines over HTTP/2. Use chunked uploads, deterministic SHA-256 manifests, and streaming downloads for automated CI/CD or studio render farms.
+          </p>
+        </div>
+
+        <div class="api-grid">
+          <article class="doc-card">
+            <div class="doc-card-head">
+              <span class="material-symbols-rounded icon-blue" aria-hidden="true">cloud_upload</span>
+              <div>
+                <h2 data-i18n="api_card1_title">Chunked Multipart Job Submission</h2>
+                <p data-i18n="api_card1_sub">Stream large raw captures (4K ProRes, 24-bit WAV stems, multi-GB archives) using HTTP/2 multiplexed chunks.</p>
+              </div>
+            </div>
+            <div class="code-block">
+              <div class="code-head">
+                <span>bash · curl</span>
+                <button type="button" class="icon-btn-sm copy-code-btn" title="Copy snippet">
+                  <span class="material-symbols-rounded">content_copy</span>
+                </button>
+              </div>
+              <pre><code id="codeCurlExample"></code></pre>
+            </div>
+          </article>
+
+          <article class="doc-card">
+            <div class="doc-card-head">
+              <span class="material-symbols-rounded icon-teal" aria-hidden="true">terminal</span>
+              <div>
+                <h2 data-i18n="api_card2_title">Bitpress CLI Batch Runner</h2>
+                <p data-i18n="api_card2_sub">Recursive directory transcoding with concurrent workers, content-addressed cache, and checksum verification.</p>
+              </div>
+            </div>
+            <div class="code-block">
+              <div class="code-head">
+                <span>bash · bitpress-cli</span>
+                <button type="button" class="icon-btn-sm copy-code-btn" title="Copy snippet">
+                  <span class="material-symbols-rounded">content_copy</span>
+                </button>
+              </div>
+              <pre><code id="codeCliExample"></code></pre>
+            </div>
+          </article>
+
+          <article class="doc-card">
+            <div class="doc-card-head">
+              <span class="material-symbols-rounded icon-indigo" aria-hidden="true">data_object</span>
+              <div>
+                <h2 data-i18n="api_card3_title">Chunk Manifest Specification</h2>
+                <p data-i18n="api_card3_sub">Generated automatically by the Workspace Chunk Splitter for resumable multi-part transfers and integrity validation.</p>
+              </div>
+            </div>
+            <div class="code-block">
+              <div class="code-head">
+                <span>json · manifest.json</span>
+                <button type="button" class="icon-btn-sm copy-code-btn" title="Copy snippet">
+                  <span class="material-symbols-rounded">content_copy</span>
+                </button>
+              </div>
+              <pre><code id="codeManifestExample"></code></pre>
+            </div>
+          </article>
+
+          <article class="doc-card">
+            <div class="doc-card-head">
+              <span class="material-symbols-rounded icon-amber" aria-hidden="true">speed</span>
+              <div>
+                <h2 data-i18n="api_card4_title">Transfer &amp; Codec Limits</h2>
+                <p data-i18n="api_card4_sub">Reference characteristics for browser-local execution and HTTP/2 streaming workers.</p>
+              </div>
+            </div>
+            <dl class="spec-dl">
+              <div>
+                <dt data-i18n="spec_transport">Transport</dt>
+                <dd>TLS 1.3 · HTTP/2 multiplexed streams</dd>
+              </div>
+              <div>
+                <dt data-i18n="spec_chunk">Chunk Window</dt>
+                <dd>1 MB – 500 MB deterministic parts</dd>
+              </div>
+              <div>
+                <dt data-i18n="spec_hash">Integrity</dt>
+                <dd>WebCrypto SHA-256 + IEEE CRC-32</dd>
+              </div>
+              <div>
+                <dt data-i18n="spec_audio">Audio Precision</dt>
+                <dd>Up to 96 kHz · 32-bit IEEE Float PCM</dd>
+              </div>
+              <div>
+                <dt data-i18n="spec_privacy">Privacy Model</dt>
+                <dd data-i18n="spec_privacy_val">Workspace runs 100% locally in-memory</dd>
+              </div>
+            </dl>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="site-footer" role="contentinfo">
+      <div class="footer-inner">
+        <div class="footer-left">
+          <span class="footer-brand">Bitpress</span>
+          <span class="footer-sep">·</span>
+          <span class="footer-note" data-i18n="footer_note">Local WebCodecs, WebAudio &amp; Deflate Media Studio</span>
+        </div>
+        <div class="footer-right">
+          <span id="footerHost"></span>
+          <span class="footer-sep">·</span>
+          <span>v2.6</span>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Mobile Bottom Navigation (MD3 Navigation Bar) -->
+    <nav class="bottom-nav" aria-label="Mobile navigation">
+      <button type="button" class="bottom-nav-item is-active" data-nav="workspace">
+        <span class="bottom-pill"><span class="material-symbols-rounded">tune</span></span>
+        <span data-i18n="nav_workspace">Workspace</span>
+      </button>
+      <button type="button" class="bottom-nav-item" data-nav="presets">
+        <span class="bottom-pill"><span class="material-symbols-rounded">stacks</span></span>
+        <span data-i18n="nav_presets">Presets</span>
+      </button>
+      <button type="button" class="bottom-nav-item" data-nav="formats">
+        <span class="bottom-pill"><span class="material-symbols-rounded">grid_view</span></span>
+        <span data-i18n="nav_formats">Formats</span>
+      </button>
+      <button type="button" class="bottom-nav-item" data-nav="api">
+        <span class="bottom-pill"><span class="material-symbols-rounded">terminal</span></span>
+        <span data-i18n="nav_api">CLI &amp; API</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Global Drag Overlay -->
+  <div class="drag-overlay" id="dragOverlay" aria-hidden="true">
+    <div class="drag-overlay-card">
+      <span class="material-symbols-rounded" aria-hidden="true">file_download</span>
+      <div class="drag-overlay-title" data-i18n="drag_overlay_title">Release to add files to Bitpress</div>
+      <div class="drag-overlay-sub" data-i18n="drag_overlay_sub">Images, audio, video, ZIP archives &amp; structured data</div>
+    </div>
+  </div>
+
+  <!-- MD3 Snackbar -->
+  <div class="snackbar" id="snackbar" role="status" aria-live="polite">
+    <span class="material-symbols-rounded snackbar-icon" id="snackbarIcon" aria-hidden="true">check_circle</span>
+    <span id="snackbarText"></span>
+  </div>
+
+  <script src="/encoders.js" defer></script>
+  <script src="/app.js" defer></script>
+</body>
+</html>

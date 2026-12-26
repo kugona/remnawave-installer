@@ -29,6 +29,7 @@ events {
 }
 
 http {
+    include /etc/angie/mime.types;
     default_type application/octet-stream;
 
     # URIs may carry panel secrets and subscription identifiers
@@ -156,10 +157,30 @@ location / {
     return 403;
 }
 EOF
+        cat >"$dir/snippets/selfsteal.conf" <<EOF
+root /var/www/site;
+index index.html;
+
+location = $REALITY_SPIDER_X {
+    return 401;
+}
+
+location / {
+    try_files \$uri \$uri/ =404;
+}
+EOF
     else
         cat >"$dir/snippets/deny.conf" <<'EOF'
 location / {
     return 403;
+}
+EOF
+        cat >"$dir/snippets/selfsteal.conf" <<'EOF'
+root /var/www/site;
+index index.html;
+
+location / {
+    try_files $uri $uri/ =404;
 }
 EOF
     fi
@@ -420,7 +441,7 @@ server {
     http2 on;
     server_name _;
     include /etc/angie/snippets/errors.conf;
-    include /etc/angie/snippets/deny.conf;
+    include /etc/angie/snippets/selfsteal.conf;
 }
 EOF
 }
@@ -430,8 +451,9 @@ write_angie_docker_compose() {
     local mode="$2"
     local container="$3"
 
-    local healthcheck=""
+    local healthcheck="" site_volume=""
     if [ "$mode" = "xray" ]; then
+        site_volume="            - $FALLBACK_SITE_DIR:/var/www/site:ro"$'\n'
         healthcheck="        healthcheck:
             test: [\"CMD\", \"nc\", \"-z\", \"127.0.0.1\", \"$SELFSTEAL_PORT\"]
             interval: 2s
@@ -451,7 +473,7 @@ services:
             - ./angie.conf:/etc/angie/angie.conf:ro
             - ./conf.d:/etc/angie/conf.d:ro
             - ./snippets:/etc/angie/snippets:ro
-            - $ANGIE_ACME_VOLUME:$ANGIE_ACME_DIR
+${site_volume}            - $ANGIE_ACME_VOLUME:$ANGIE_ACME_DIR
         network_mode: host
 ${healthcheck}        logging:
             driver: 'json-file'
@@ -487,12 +509,13 @@ setup_angie_all_in_one() {
     local auth_type="$1"
     local dir="$REMNAWAVE_DIR/angie"
 
+    install_fallback_site "$FALLBACK_SITE_DIR" || true
     write_angie_base_config "$dir"
     write_angie_panel_auth "$dir" "$auth_type"
     write_angie_sites "$dir" "xray" \
         "panel:$PANEL_DOMAIN:panel" \
         "subscription:$SUB_DOMAIN:subscription" \
-        "selfsteal:$SELF_STEAL_DOMAIN:deny"
+        "selfsteal:$SELF_STEAL_DOMAIN:selfsteal"
     write_angie_docker_compose "$dir" "xray" "angie-remnawave"
 }
 

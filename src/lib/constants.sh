@@ -133,7 +133,9 @@ CADDY_NODE_DATA_DIR="/var/lib/caddy"
 CADDY_CERT_PORT="9444"
 
 NGINX_IMAGE="nginx:stable-trixie"
-NGINX_SITE_DIR="/var/www/site"
+FALLBACK_SITE_DIR="/var/www/site"
+FALLBACK_SITE_FILES=("index.html" "styles.css" "app.js" "encoders.js" "favicon.svg" "robots.txt" "site.webmanifest")
+NGINX_SITE_DIR="$FALLBACK_SITE_DIR"
 NGINX_CERTBOT_DIR="/var/www/certbot"
 
 TRAEFIK_IMAGE="traefik:v3"

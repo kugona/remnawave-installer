@@ -121,7 +121,9 @@ CADDY_NODE_DATA_DIR="/var/lib/caddy"
 CADDY_CERT_PORT="9444"
 
 NGINX_IMAGE="nginx:stable-trixie"
-NGINX_SITE_DIR="/var/www/site"
+FALLBACK_SITE_DIR="/var/www/site"
+FALLBACK_SITE_FILES=("index.html" "styles.css" "app.js" "encoders.js" "favicon.svg" "robots.txt" "site.webmanifest")
+NGINX_SITE_DIR="$FALLBACK_SITE_DIR"
 NGINX_CERTBOT_DIR="/var/www/certbot"
 
 TRAEFIK_IMAGE="traefik:v3"
@@ -608,6 +610,10 @@ TRANSLATIONS_EN[nginx_config_test_failed]="Nginx configuration test failed"
 TRANSLATIONS_EN[nginx_certbot_retry_hint]="Check DNS records and port 80, then issue the certificate and enable HTTPS config:"
 TRANSLATIONS_EN[nginx_certbot_retry_prompt]="Certificate issuance failed. Retry issuing the Let's Encrypt certificate now?"
 TRANSLATIONS_EN[nginx_site_directory_info]="• Decoy site directory:"
+TRANSLATIONS_EN[fallback_site_installing]="Downloading Bitpress fallback site into /var/www/site..."
+TRANSLATIONS_EN[fallback_site_installed]="Fallback site installed:"
+TRANSLATIONS_EN[fallback_site_kept]="Existing custom fallback site kept in:"
+TRANSLATIONS_EN[fallback_site_download_failed]="Failed to download fallback site assets from GitHub; kept minimal fallback page"
 TRANSLATIONS_EN[xhttp_sysctl_prompt]="Apply kernel sysctl tuning (99-xhttp-sysctl.conf: BBR, buffers, tcp_mtu_probing)?"
 TRANSLATIONS_EN[xhttp_sysctl_applied]="Sysctl profile /etc/sysctl.d/99-xhttp-sysctl.conf applied"
 TRANSLATIONS_EN[xhttp_sysctl_partial]="Sysctl profile saved to /etc/sysctl.d/99-xhttp-sysctl.conf (some kernel parameters may not be supported on this VPS)"
@@ -1166,6 +1172,10 @@ TRANSLATIONS_RU[nginx_config_test_failed]="Проверка конфигурац
 TRANSLATIONS_RU[nginx_certbot_retry_hint]="Проверьте DNS-записи и доступность порта 80, затем выпустите сертификат и включите HTTPS-конфиг:"
 TRANSLATIONS_RU[nginx_certbot_retry_prompt]="Не удалось выпустить сертификат. Повторить попытку получения сертификата Let's Encrypt сейчас?"
 TRANSLATIONS_RU[nginx_site_directory_info]="• Директория сайта-заглушки:"
+TRANSLATIONS_RU[fallback_site_installing]="Загрузка fallback-сайта Bitpress в /var/www/site..."
+TRANSLATIONS_RU[fallback_site_installed]="Fallback-сайт установлен:"
+TRANSLATIONS_RU[fallback_site_kept]="Существующий пользовательский сайт сохранён в:"
+TRANSLATIONS_RU[fallback_site_download_failed]="Не удалось загрузить файлы fallback-сайта с GitHub; оставлена минимальная заглушка"
 TRANSLATIONS_RU[xhttp_sysctl_prompt]="Применить sysctl-профиль (99-xhttp-sysctl.conf: BBR, буферы, tcp_mtu_probing)?"
 TRANSLATIONS_RU[xhttp_sysctl_applied]="Профиль sysctl /etc/sysctl.d/99-xhttp-sysctl.conf применён"
 TRANSLATIONS_RU[xhttp_sysctl_partial]="Профиль sysctl сохранён в /etc/sysctl.d/99-xhttp-sysctl.conf (часть параметров ядра может не поддерживаться на этой VPS)"
@@ -3820,6 +3830,93 @@ update_xray_config() {
   fi
 }
 
+# Including module: fallback-site.sh
+
+
+is_stock_placeholder_site() {
+    local dir="$1"
+    local index="$dir/index.html"
+
+    if [ ! -f "$index" ]; then
+        return 0
+    fi
+
+    local size
+    size=$(wc -c <"$index" 2>/dev/null || echo 0)
+    if [ "$size" -lt 400 ] && grep -q '<h1>Welcome</h1>' "$index" 2>/dev/null; then
+        return 0
+    fi
+
+    return 1
+}
+
+write_minimal_fallback_index() {
+    local dir="$1"
+
+    cat >"$dir/index.html" <<'EOF'
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Bitpress — Media &amp; File Converter</title>
+</head>
+<body>
+    <main>
+        <h1>Bitpress Media Engine</h1>
+        <p>Service online.</p>
+    </main>
+</body>
+</html>
+EOF
+    chmod 644 "$dir/index.html"
+}
+
+install_fallback_site() {
+    local target_dir="${1:-$FALLBACK_SITE_DIR}"
+    local force="${2:-false}"
+
+    mkdir -p "$target_dir"
+    chmod 755 "$target_dir"
+
+    if [ "$force" != "true" ] && ! is_stock_placeholder_site "$target_dir"; then
+        show_info "$(t fallback_site_kept) $target_dir"
+        return 0
+    fi
+
+    local base_url="$INSTALLER_REPO/$INSTALLER_BRANCH/site"
+    local tmp_dir
+    tmp_dir=$(mktemp -d /tmp/remnawave-site-XXXXXX)
+    local all_ok=true
+    local file
+
+    show_info "$(t fallback_site_installing)" "$ORANGE"
+
+    for file in "${FALLBACK_SITE_FILES[@]}"; do
+        if ! curl -fsSL --retry 2 --connect-timeout 10 --max-time 30 "$base_url/$file" -o "$tmp_dir/$file" 2>/dev/null; then
+            all_ok=false
+            break
+        fi
+    done
+
+    if [ "$all_ok" = "true" ] && [ -s "$tmp_dir/index.html" ]; then
+        for file in "${FALLBACK_SITE_FILES[@]}"; do
+            mv -f "$tmp_dir/$file" "$target_dir/$file"
+            chmod 644 "$target_dir/$file"
+        done
+        rm -rf "$tmp_dir"
+        show_success "$(t fallback_site_installed) $target_dir"
+        return 0
+    fi
+
+    rm -rf "$tmp_dir"
+    show_warning "$(t fallback_site_download_failed)"
+    if [ ! -f "$target_dir/index.html" ]; then
+        write_minimal_fallback_index "$target_dir"
+    fi
+    return 1
+}
+
 # Including module: angie.sh
 
 
@@ -3843,6 +3940,7 @@ events {
 }
 
 http {
+    include /etc/angie/mime.types;
     default_type application/octet-stream;
 
     # URIs may carry panel secrets and subscription identifiers
@@ -3966,10 +4064,30 @@ location / {
     return 403;
 }
 EOF
+        cat >"$dir/snippets/selfsteal.conf" <<EOF
+root /var/www/site;
+index index.html;
+
+location = $REALITY_SPIDER_X {
+    return 401;
+}
+
+location / {
+    try_files \$uri \$uri/ =404;
+}
+EOF
     else
         cat >"$dir/snippets/deny.conf" <<'EOF'
 location / {
     return 403;
+}
+EOF
+        cat >"$dir/snippets/selfsteal.conf" <<'EOF'
+root /var/www/site;
+index index.html;
+
+location / {
+    try_files $uri $uri/ =404;
 }
 EOF
     fi
@@ -4211,7 +4329,7 @@ server {
     http2 on;
     server_name _;
     include /etc/angie/snippets/errors.conf;
-    include /etc/angie/snippets/deny.conf;
+    include /etc/angie/snippets/selfsteal.conf;
 }
 EOF
 }
@@ -4221,8 +4339,9 @@ write_angie_docker_compose() {
     local mode="$2"
     local container="$3"
 
-    local healthcheck=""
+    local healthcheck="" site_volume=""
     if [ "$mode" = "xray" ]; then
+        site_volume="            - $FALLBACK_SITE_DIR:/var/www/site:ro"$'\n'
         healthcheck="        healthcheck:
             test: [\"CMD\", \"nc\", \"-z\", \"127.0.0.1\", \"$SELFSTEAL_PORT\"]
             interval: 2s
@@ -4242,7 +4361,7 @@ services:
             - ./angie.conf:/etc/angie/angie.conf:ro
             - ./conf.d:/etc/angie/conf.d:ro
             - ./snippets:/etc/angie/snippets:ro
-            - $ANGIE_ACME_VOLUME:$ANGIE_ACME_DIR
+${site_volume}            - $ANGIE_ACME_VOLUME:$ANGIE_ACME_DIR
         network_mode: host
 ${healthcheck}        logging:
             driver: 'json-file'
@@ -4276,12 +4395,13 @@ setup_angie_all_in_one() {
     local auth_type="$1"
     local dir="$REMNAWAVE_DIR/angie"
 
+    install_fallback_site "$FALLBACK_SITE_DIR" || true
     write_angie_base_config "$dir"
     write_angie_panel_auth "$dir" "$auth_type"
     write_angie_sites "$dir" "xray" \
         "panel:$PANEL_DOMAIN:panel" \
         "subscription:$SUB_DOMAIN:subscription" \
-        "selfsteal:$SELF_STEAL_DOMAIN:deny"
+        "selfsteal:$SELF_STEAL_DOMAIN:selfsteal"
     write_angie_docker_compose "$dir" "xray" "angie-remnawave"
 }
 
@@ -4385,12 +4505,30 @@ EOF
         respond 403
     }
 }
+
+(selfsteal) {
+    encode zstd gzip
+
+    handle $REALITY_SPIDER_X {
+        respond 401
+    }
+    handle {
+        root * /var/www/site
+        file_server
+    }
+}
 EOF
     else
         cat <<'EOF'
 
 (deny) {
     respond 403
+}
+
+(selfsteal) {
+    encode zstd gzip
+    root * /var/www/site
+    file_server
 }
 EOF
     fi
@@ -4552,6 +4690,12 @@ write_caddy_tls_fallback_sites() {
     respond 403
 }
 
+(selfsteal) {
+    encode zstd gzip
+    root * /var/www/site
+    file_server
+}
+
 :80 {
     import deny
 }
@@ -4567,7 +4711,7 @@ https://$domain:$CADDY_CERT_PORT {
 
 http://:$SELFSTEAL_PORT {
     bind 127.0.0.1
-    import deny
+    import selfsteal
 }
 EOF
     } >"$caddyfile"
@@ -4578,8 +4722,9 @@ write_caddy_docker_compose() {
     local mode="$2"
     local container="$3"
 
-    local healthcheck=""
+    local healthcheck="" site_volume=""
     if [ "$mode" != "direct" ]; then
+        site_volume="            - $FALLBACK_SITE_DIR:/var/www/site:ro"$'\n'
         healthcheck="        healthcheck:
             test: [\"CMD\", \"nc\", \"-z\", \"127.0.0.1\", \"$SELFSTEAL_PORT\"]
             interval: 2s
@@ -4598,7 +4743,7 @@ services:
         volumes:
             - ./Caddyfile:/etc/caddy/Caddyfile:ro
             - ./conf.d:/etc/caddy/conf.d:ro
-            - $CADDY_DATA_VOLUME:/data
+${site_volume}            - $CADDY_DATA_VOLUME:/data
         network_mode: host
 ${healthcheck}        logging:
             driver: 'json-file'
@@ -4630,21 +4775,23 @@ setup_caddy_all_in_one() {
     local auth_type="$1"
     local dir="$REMNAWAVE_DIR/caddy"
 
+    install_fallback_site "$FALLBACK_SITE_DIR" || true
     write_caddy_sites "$dir" "xray" "$auth_type" "$SELF_STEAL_DOMAIN" \
         "$PANEL_DOMAIN:panel" \
         "$SUB_DOMAIN:subscription" \
-        "$SELF_STEAL_DOMAIN:deny" || return 1
+        "$SELF_STEAL_DOMAIN:selfsteal" || return 1
     write_caddy_docker_compose "$dir" "xray" "caddy-remnawave"
 }
 
 setup_caddy_selfsteal() {
     local vless_mode="$1"
 
+    install_fallback_site "$FALLBACK_SITE_DIR" || true
     if [ "$vless_mode" = "tls" ]; then
         write_caddy_tls_fallback_sites "$SELFSTEAL_DIR" "$SELF_STEAL_DOMAIN"
     else
         write_caddy_sites "$SELFSTEAL_DIR" "xray" "" "$SELF_STEAL_DOMAIN" \
-            "$SELF_STEAL_DOMAIN:deny"
+            "$SELF_STEAL_DOMAIN:selfsteal"
     fi
     write_caddy_docker_compose "$SELFSTEAL_DIR" "xray" "caddy-selfsteal"
 }
@@ -4945,21 +5092,7 @@ ensure_nginx_directories() {
     mkdir -p /etc/letsencrypt "$NGINX_CERTBOT_DIR" "$NGINX_SITE_DIR"
     chmod 755 "$NGINX_CERTBOT_DIR" "$NGINX_SITE_DIR"
 
-    if [ ! -f "$NGINX_SITE_DIR/index.html" ]; then
-        cat >"$NGINX_SITE_DIR/index.html" <<'EOF'
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Welcome</title>
-</head>
-<body>
-    <h1>Welcome</h1>
-</body>
-</html>
-EOF
-    fi
+    install_fallback_site "$NGINX_SITE_DIR" || true
 }
 
 install_nginx_certbot_deploy_hook() {
@@ -7634,11 +7767,12 @@ setup_selfsteal() {
     if [ "$WEB_SERVER" = "caddy" ]; then
         setup_caddy_selfsteal "$vless_mode"
     else
+        install_fallback_site "$FALLBACK_SITE_DIR" || true
         write_angie_base_config "$SELFSTEAL_DIR"
         if [ "$vless_mode" = "tls" ]; then
             write_angie_tls_fallback_sites "$SELFSTEAL_DIR" "selfsteal" "$SELF_STEAL_DOMAIN"
         else
-            write_angie_sites "$SELFSTEAL_DIR" "xray" "selfsteal:$SELF_STEAL_DOMAIN:deny"
+            write_angie_sites "$SELFSTEAL_DIR" "xray" "selfsteal:$SELF_STEAL_DOMAIN:selfsteal"
         fi
         write_angie_docker_compose "$SELFSTEAL_DIR" "xray" "angie-selfsteal"
     fi
@@ -7663,6 +7797,7 @@ setup_selfsteal() {
     if [ "$WEB_SERVER_STATUS" = "running" ]; then
         echo -e "${LIGHT_GREEN}$(t selfsteal_domain_info) ${BOLD_GREEN}$SELF_STEAL_DOMAIN${NC}"
         echo -e "${LIGHT_GREEN}$(t selfsteal_directory_info) ${BOLD_GREEN}$SELFSTEAL_DIR${NC}"
+        echo -e "${LIGHT_GREEN}$(t nginx_site_directory_info) ${BOLD_GREEN}$FALLBACK_SITE_DIR${NC}"
         echo
     fi
 }

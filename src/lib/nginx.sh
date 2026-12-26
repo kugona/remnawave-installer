@@ -262,21 +262,7 @@ ensure_nginx_directories() {
     mkdir -p /etc/letsencrypt "$NGINX_CERTBOT_DIR" "$NGINX_SITE_DIR"
     chmod 755 "$NGINX_CERTBOT_DIR" "$NGINX_SITE_DIR"
 
-    if [ ! -f "$NGINX_SITE_DIR/index.html" ]; then
-        cat >"$NGINX_SITE_DIR/index.html" <<'EOF'
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Welcome</title>
-</head>
-<body>
-    <h1>Welcome</h1>
-</body>
-</html>
-EOF
-    fi
+    install_fallback_site "$NGINX_SITE_DIR" || true
 }
 
 install_nginx_certbot_deploy_hook() {

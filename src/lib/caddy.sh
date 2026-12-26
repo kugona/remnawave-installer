@@ -86,12 +86,30 @@ EOF
         respond 403
     }
 }
+
+(selfsteal) {
+    encode zstd gzip
+
+    handle $REALITY_SPIDER_X {
+        respond 401
+    }
+    handle {
+        root * /var/www/site
+        file_server
+    }
+}
 EOF
     else
         cat <<'EOF'
 
 (deny) {
     respond 403
+}
+
+(selfsteal) {
+    encode zstd gzip
+    root * /var/www/site
+    file_server
 }
 EOF
     fi
@@ -259,6 +277,12 @@ write_caddy_tls_fallback_sites() {
     respond 403
 }
 
+(selfsteal) {
+    encode zstd gzip
+    root * /var/www/site
+    file_server
+}
+
 :80 {
     import deny
 }
@@ -274,7 +298,7 @@ https://$domain:$CADDY_CERT_PORT {
 
 http://:$SELFSTEAL_PORT {
     bind 127.0.0.1
-    import deny
+    import selfsteal
 }
 EOF
     } >"$caddyfile"
@@ -285,8 +309,9 @@ write_caddy_docker_compose() {
     local mode="$2"
     local container="$3"
 
-    local healthcheck=""
+    local healthcheck="" site_volume=""
     if [ "$mode" != "direct" ]; then
+        site_volume="            - $FALLBACK_SITE_DIR:/var/www/site:ro"$'\n'
         healthcheck="        healthcheck:
             test: [\"CMD\", \"nc\", \"-z\", \"127.0.0.1\", \"$SELFSTEAL_PORT\"]
             interval: 2s
@@ -305,7 +330,7 @@ services:
         volumes:
             - ./Caddyfile:/etc/caddy/Caddyfile:ro
             - ./conf.d:/etc/caddy/conf.d:ro
-            - $CADDY_DATA_VOLUME:/data
+${site_volume}            - $CADDY_DATA_VOLUME:/data
         network_mode: host
 ${healthcheck}        logging:
             driver: 'json-file'
@@ -340,10 +365,11 @@ setup_caddy_all_in_one() {
     local auth_type="$1"
     local dir="$REMNAWAVE_DIR/caddy"
 
+    install_fallback_site "$FALLBACK_SITE_DIR" || true
     write_caddy_sites "$dir" "xray" "$auth_type" "$SELF_STEAL_DOMAIN" \
         "$PANEL_DOMAIN:panel" \
         "$SUB_DOMAIN:subscription" \
-        "$SELF_STEAL_DOMAIN:deny" || return 1
+        "$SELF_STEAL_DOMAIN:selfsteal" || return 1
     write_caddy_docker_compose "$dir" "xray" "caddy-remnawave"
 }
 
@@ -351,11 +377,12 @@ setup_caddy_all_in_one() {
 setup_caddy_selfsteal() {
     local vless_mode="$1"
 
+    install_fallback_site "$FALLBACK_SITE_DIR" || true
     if [ "$vless_mode" = "tls" ]; then
         write_caddy_tls_fallback_sites "$SELFSTEAL_DIR" "$SELF_STEAL_DOMAIN"
     else
         write_caddy_sites "$SELFSTEAL_DIR" "xray" "" "$SELF_STEAL_DOMAIN" \
-            "$SELF_STEAL_DOMAIN:deny"
+            "$SELF_STEAL_DOMAIN:selfsteal"
     fi
     write_caddy_docker_compose "$SELFSTEAL_DIR" "xray" "caddy-selfsteal"
 }

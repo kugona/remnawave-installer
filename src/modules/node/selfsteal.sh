@@ -29,11 +29,12 @@ setup_selfsteal() {
     if [ "$WEB_SERVER" = "caddy" ]; then
         setup_caddy_selfsteal "$vless_mode"
     else
+        install_fallback_site "$FALLBACK_SITE_DIR" || true
         write_angie_base_config "$SELFSTEAL_DIR"
         if [ "$vless_mode" = "tls" ]; then
             write_angie_tls_fallback_sites "$SELFSTEAL_DIR" "selfsteal" "$SELF_STEAL_DOMAIN"
         else
-            write_angie_sites "$SELFSTEAL_DIR" "xray" "selfsteal:$SELF_STEAL_DOMAIN:deny"
+            write_angie_sites "$SELFSTEAL_DIR" "xray" "selfsteal:$SELF_STEAL_DOMAIN:selfsteal"
         fi
         write_angie_docker_compose "$SELFSTEAL_DIR" "xray" "angie-selfsteal"
     fi
@@ -58,6 +59,7 @@ setup_selfsteal() {
     if [ "$WEB_SERVER_STATUS" = "running" ]; then
         echo -e "${LIGHT_GREEN}$(t selfsteal_domain_info) ${BOLD_GREEN}$SELF_STEAL_DOMAIN${NC}"
         echo -e "${LIGHT_GREEN}$(t selfsteal_directory_info) ${BOLD_GREEN}$SELFSTEAL_DIR${NC}"
+        echo -e "${LIGHT_GREEN}$(t nginx_site_directory_info) ${BOLD_GREEN}$FALLBACK_SITE_DIR${NC}"
         echo
     fi
 }
