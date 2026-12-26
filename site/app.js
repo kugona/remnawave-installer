@@ -5,7 +5,25 @@
 (() => {
   'use strict';
 
-  const E = window.AkamiEngines;
+  let E = window.AkamiEngines || null;
+  let enginesPromise = null;
+
+  function ensureEngines() {
+    if (E) return Promise.resolve(E);
+    if (enginesPromise) return enginesPromise;
+    enginesPromise = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = '/encoders.js';
+      s.async = true;
+      s.onload = () => {
+        E = window.AkamiEngines;
+        resolve(E);
+      };
+      s.onerror = () => reject(new Error('Failed to load converter engines.'));
+      document.head.appendChild(s);
+    });
+    return enginesPromise;
+  }
 
   // ------------------------------------------------------------------------
   // Internationalization (EN / RU)
@@ -214,26 +232,38 @@
   };
 
   // ------------------------------------------------------------------------
-  // Feature Detection
+  // Lightweight Lazy Feature Detection (Zero Canvas Work at Page Load)
   // ------------------------------------------------------------------------
-  function detectCapabilities() {
-    const testCanvas = document.createElement('canvas');
-    testCanvas.width = 4;
-    testCanvas.height = 4;
-    const canWebP = testCanvas.toDataURL('image/webp').startsWith('data:image/webp');
-    const canAvif = testCanvas.toDataURL('image/avif').startsWith('data:image/avif');
-    const hasRecorder = typeof MediaRecorder !== 'undefined';
-    const canVp9 = hasRecorder && MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus');
-    const canVp8 = hasRecorder && MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus');
-    const canMp4Rec = hasRecorder && MediaRecorder.isTypeSupported('video/mp4');
-    const canOpus = hasRecorder && MediaRecorder.isTypeSupported('audio/webm;codecs=opus');
-    const canDeflate = typeof CompressionStream !== 'undefined';
-    const canWebCrypto = !!(window.crypto && window.crypto.subtle);
-    const canWebCodecs = typeof VideoDecoder !== 'undefined';
-    return { canWebP, canAvif, canVp9, canVp8, canMp4Rec, canOpus, canDeflate, canWebCrypto, canWebCodecs };
-  }
+  const hasRecorder = typeof MediaRecorder !== 'undefined';
+  const CAPS = {
+    canWebP: true,
+    canAvif: false,
+    canVp9: hasRecorder && MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus'),
+    canVp8: hasRecorder && MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus'),
+    canMp4Rec: hasRecorder && MediaRecorder.isTypeSupported('video/mp4'),
+    canOpus: hasRecorder && MediaRecorder.isTypeSupported('audio/webm;codecs=opus'),
+    canDeflate: typeof CompressionStream !== 'undefined',
+    canWebCrypto: !!(window.crypto && window.crypto.subtle),
+    canWebCodecs: typeof VideoDecoder !== 'undefined',
+    probedCanvas: false,
+  };
 
-  const CAPS = detectCapabilities();
+  function probeCanvasCodecs() {
+    if (CAPS.probedCanvas) return;
+    CAPS.probedCanvas = true;
+    try {
+      const c = document.createElement('canvas');
+      c.width = 2;
+      c.height = 2;
+      CAPS.canWebP = c.toDataURL('image/webp').startsWith('data:image/webp');
+      CAPS.canAvif = c.toDataURL('image/avif').startsWith('data:image/avif');
+      if (CAPS.canAvif && !FORMATS_BY_CAT.image.some((f) => f.id === 'avif')) {
+        FORMATS_BY_CAT.image.splice(3, 0, { id: 'avif', label: 'AVIF', ext: 'avif', mime: 'image/avif', quality: true });
+      }
+    } catch {
+      // Ignore probe failure
+    }
+  }
 
   // ------------------------------------------------------------------------
   // State
@@ -514,14 +544,16 @@
         node.textContent = I18N[lang][key];
       }
     });
-    renderPresets();
-    renderFormatsTable();
-    renderInspector();
+    if (renderedViews.presets) renderPresets();
+    if (renderedViews.formats) renderFormatsTable();
+    if (state.items.length > 0) renderInspector();
   }
 
   // ------------------------------------------------------------------------
-  // View Navigation
+  // View Navigation (Lazy-Renders Secondary Tabs on First Visit)
   // ------------------------------------------------------------------------
+  const renderedViews = { presets: false, formats: false, api: false };
+
   function switchView(viewName) {
     state.activeView = viewName;
     document.querySelectorAll('.view-section').forEach((sec) => {
@@ -530,6 +562,17 @@
     document.querySelectorAll('[data-nav]').forEach((btn) => {
       btn.classList.toggle('is-active', btn.getAttribute('data-nav') === viewName);
     });
+    if (viewName === 'presets' && !renderedViews.presets) {
+      renderedViews.presets = true;
+      renderPresets();
+    } else if (viewName === 'formats' && !renderedViews.formats) {
+      renderedViews.formats = true;
+      probeCanvasCodecs();
+      renderFormatsTable();
+    } else if (viewName === 'api' && !renderedViews.api) {
+      renderedViews.api = true;
+      renderApiDocs();
+    }
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
 
@@ -621,12 +664,14 @@
         renderQueue();
         if (state.selectedId === item.id) renderInspector();
       } else if (item.category === 'archive') {
+        await ensureEngines();
         const ab = await item.file.arrayBuffer();
         item.meta.zipBuffer = ab;
         item.meta.zipEntries = E.parseZip(ab);
         renderQueue();
         if (state.selectedId === item.id) renderInspector();
       } else if (item.category === 'data') {
+        await ensureEngines();
         const text = await item.file.text();
         item.meta.rawText = text;
         item.meta.sourceFormat = E.detectDataFormat(item.name, text);
@@ -803,6 +848,13 @@
     el.queueList.appendChild(frag);
   }
 
+  function updateItemProgress(item) {
+    const row = el.queueList.querySelector(`.queue-item[data-id="${item.id}"]`);
+    if (!row) return;
+    const fill = row.querySelector('.item-progress-fill');
+    if (fill) fill.style.width = `${item.progress}%`;
+  }
+
   function resetItemOutput(item) {
     if (item.outputUrl) {
       URL.revokeObjectURL(item.outputUrl);
@@ -855,7 +907,7 @@
   function renderInspector() {
     const item = getSelectedItem();
     if (!item) {
-      el.inspectorIcon.textContent = 'sliders';
+      el.inspectorIcon.textContent = 'tune';
       el.inspectorTitle.textContent = t('inspector_idle_title');
       el.inspectorMeta.textContent = t('inspector_idle_meta');
       el.inspectorIdle.hidden = false;
@@ -1437,7 +1489,7 @@
           });
         }
         item.progress = Math.round(((i + 1) / frameCount) * 85);
-        renderQueue();
+        updateItemProgress(item);
       }
 
       if (target === 'gif') {
@@ -1492,7 +1544,7 @@
       ctx.drawImage(video, 0, 0, outW, outH);
       if (video.duration > 0) {
         item.progress = Math.min(95, Math.round((video.currentTime / video.duration) * 100));
-        renderQueue();
+        updateItemProgress(item);
       }
       requestAnimationFrame(drawLoop);
     };
@@ -1506,6 +1558,8 @@
   }
 
   async function convertItem(item) {
+    await ensureEngines();
+    probeCanvasCodecs();
     item.status = 'working';
     item.progress = 12;
     item.errorMsg = '';
@@ -1519,7 +1573,7 @@
 
       if (item.category === 'image') {
         item.progress = 45;
-        renderQueue();
+        updateItemProgress(item);
         outBlob = await renderImageBlob(item);
       } else if (item.category === 'audio') {
         if (!item.meta.audioBuffer) {
@@ -1529,10 +1583,10 @@
           ctx.close().catch(() => {});
         }
         item.progress = 35;
-        renderQueue();
+        updateItemProgress(item);
         const processed = await E.processAudioBuffer(item.meta.audioBuffer, item.settings);
         item.progress = 72;
-        renderQueue();
+        updateItemProgress(item);
 
         if (item.settings.target === 'wav16') outBlob = E.encodeWAV(processed, 16);
         else if (item.settings.target === 'wav24') outBlob = E.encodeWAV(processed, 24);
@@ -1541,7 +1595,7 @@
         else if (item.settings.target === 'opus') {
           outBlob = await E.encodeAudioWebM(processed, (pct) => {
             item.progress = pct;
-            renderQueue();
+            updateItemProgress(item);
           });
         }
       } else if (item.category === 'video') {
@@ -1553,7 +1607,7 @@
             (item.settings.chunkMb || 10) * 1024 * 1024,
             (pct) => {
               item.progress = pct;
-              renderQueue();
+              updateItemProgress(item);
             }
           );
         } else {
@@ -1586,7 +1640,7 @@
             (item.settings.chunkMb || 10) * 1024 * 1024,
             (pct) => {
               item.progress = pct;
-              renderQueue();
+              updateItemProgress(item);
             }
           );
         } else {
@@ -1631,6 +1685,7 @@
   // Batch Operations: Download Outputs ZIP, Pack Raw ZIP, Merge Images PDF
   // ------------------------------------------------------------------------
   async function downloadOutputsAsZip() {
+    await ensureEngines();
     const done = state.items.filter((it) => it.outputBlob);
     if (done.length === 0) {
       showSnackbar('Convert files first before exporting a batch ZIP.', 'info');
@@ -1646,6 +1701,7 @@
 
   async function packRawQueueAsZip() {
     if (state.items.length === 0) return;
+    await ensureEngines();
     const zipBlob = await E.createZip(
       state.items.map((it) => ({ name: it.name, data: it.file })),
       { compress: true }
@@ -1660,6 +1716,7 @@
       showSnackbar('Add at least one image to merge into a PDF.', 'info');
       return;
     }
+    await ensureEngines();
     const jpegPages = [];
     for (const it of images) {
       const img = it.meta.img || (await loadImage(it.sourceUrl));
@@ -1835,34 +1892,36 @@
   // ------------------------------------------------------------------------
   // Formats Matrix View
   // ------------------------------------------------------------------------
-  const FORMAT_MATRIX = [
-    { ext: 'WEBP', cat: 'image', mime: 'image/webp', dir: 'Read / Write', engine: 'Canvas 2D WebP', ok: CAPS.canWebP },
-    { ext: 'AVIF', cat: 'image', mime: 'image/avif', dir: 'Read / Write', engine: 'Browser AV1 Image', ok: CAPS.canAvif },
-    { ext: 'PNG', cat: 'image', mime: 'image/png', dir: 'Read / Write', engine: 'Lossless Deflate PNG', ok: true },
-    { ext: 'JPEG', cat: 'image', mime: 'image/jpeg', dir: 'Read / Write', engine: 'Baseline DCT JPEG', ok: true },
-    { ext: 'BMP', cat: 'image', mime: 'image/bmp', dir: 'Read / Write', engine: 'Akami 24-bit Writer', ok: true },
-    { ext: 'ICO', cat: 'image', mime: 'image/x-icon', dir: 'Write (Multi-res)', engine: 'Akami 16–128px PNG ICO', ok: true },
-    { ext: 'PDF', cat: 'image', mime: 'application/pdf', dir: 'Write (Multi-page)', engine: 'Akami PDF 1.4 Writer', ok: true },
-    { ext: 'SVG', cat: 'image', mime: 'image/svg+xml', dir: 'Read → Raster', engine: 'Browser SVG Rasterizer', ok: true },
-    { ext: 'WAV', cat: 'audio', mime: 'audio/wav', dir: 'Read / Write', engine: 'PCM 16/24-bit + 32f Writer', ok: true },
-    { ext: 'AIFF', cat: 'audio', mime: 'audio/aiff', dir: 'Write', engine: 'Akami Big-Endian AIFF', ok: true },
-    { ext: 'OPUS', cat: 'audio', mime: 'audio/webm;codecs=opus', dir: 'Read / Write', engine: 'WebAudio + MediaRecorder', ok: CAPS.canOpus },
-    { ext: 'MP3 / FLAC', cat: 'audio', mime: 'audio/mpeg, audio/flac', dir: 'Read → PCM/Opus', engine: 'WebAudio AudioContext', ok: true },
-    { ext: 'WEBM', cat: 'video', mime: 'video/webm', dir: 'Read / Write', engine: 'VP9 / VP8 Stream Encoder', ok: CAPS.canVp9 || CAPS.canVp8 },
-    { ext: 'MP4', cat: 'video', mime: 'video/mp4', dir: CAPS.canMp4Rec ? 'Read / Write' : 'Read → WebM/GIF', engine: 'HTML5 Media Pipeline', ok: true },
-    { ext: 'GIF', cat: 'video', mime: 'image/gif', dir: 'Read / Write', engine: 'Akami GIF89a LZW Writer', ok: true },
-    { ext: 'ZIP', cat: 'archive', mime: 'application/zip', dir: 'Read / Write / Extract', engine: CAPS.canDeflate ? 'Native Deflate-Raw + CRC32' : 'Store PKZIP + CRC32', ok: true },
-    { ext: 'JSON', cat: 'data', mime: 'application/json', dir: 'Read / Write', engine: 'Typed JSON Serializer', ok: true },
-    { ext: 'CSV / TSV', cat: 'data', mime: 'text/csv', dir: 'Read / Write', engine: 'RFC 4180 Delimited Parser', ok: true },
-    { ext: 'YAML', cat: 'data', mime: 'application/yaml', dir: 'Read / Write', engine: 'Structured YAML Engine', ok: true },
-    { ext: 'XML / HTML', cat: 'data', mime: 'application/xml', dir: 'Read / Write', engine: 'DOM XML & Table Emitter', ok: true },
-  ];
+  function getFormatMatrix() {
+    return [
+      { ext: 'WEBP', cat: 'image', mime: 'image/webp', dir: 'Read / Write', engine: 'Canvas 2D WebP', ok: CAPS.canWebP },
+      { ext: 'AVIF', cat: 'image', mime: 'image/avif', dir: 'Read / Write', engine: 'Browser AV1 Image', ok: CAPS.canAvif },
+      { ext: 'PNG', cat: 'image', mime: 'image/png', dir: 'Read / Write', engine: 'Lossless Deflate PNG', ok: true },
+      { ext: 'JPEG', cat: 'image', mime: 'image/jpeg', dir: 'Read / Write', engine: 'Baseline DCT JPEG', ok: true },
+      { ext: 'BMP', cat: 'image', mime: 'image/bmp', dir: 'Read / Write', engine: 'Akami 24-bit Writer', ok: true },
+      { ext: 'ICO', cat: 'image', mime: 'image/x-icon', dir: 'Write (Multi-res)', engine: 'Akami 16–128px PNG ICO', ok: true },
+      { ext: 'PDF', cat: 'image', mime: 'application/pdf', dir: 'Write (Multi-page)', engine: 'Akami PDF 1.4 Writer', ok: true },
+      { ext: 'SVG', cat: 'image', mime: 'image/svg+xml', dir: 'Read → Raster', engine: 'Browser SVG Rasterizer', ok: true },
+      { ext: 'WAV', cat: 'audio', mime: 'audio/wav', dir: 'Read / Write', engine: 'PCM 16/24-bit + 32f Writer', ok: true },
+      { ext: 'AIFF', cat: 'audio', mime: 'audio/aiff', dir: 'Write', engine: 'Akami Big-Endian AIFF', ok: true },
+      { ext: 'OPUS', cat: 'audio', mime: 'audio/webm;codecs=opus', dir: 'Read / Write', engine: 'WebAudio + MediaRecorder', ok: CAPS.canOpus },
+      { ext: 'MP3 / FLAC', cat: 'audio', mime: 'audio/mpeg, audio/flac', dir: 'Read → PCM/Opus', engine: 'WebAudio AudioContext', ok: true },
+      { ext: 'WEBM', cat: 'video', mime: 'video/webm', dir: 'Read / Write', engine: 'VP9 / VP8 Stream Encoder', ok: CAPS.canVp9 || CAPS.canVp8 },
+      { ext: 'MP4', cat: 'video', mime: 'video/mp4', dir: CAPS.canMp4Rec ? 'Read / Write' : 'Read → WebM/GIF', engine: 'HTML5 Media Pipeline', ok: true },
+      { ext: 'GIF', cat: 'video', mime: 'image/gif', dir: 'Read / Write', engine: 'Akami GIF89a LZW Writer', ok: true },
+      { ext: 'ZIP', cat: 'archive', mime: 'application/zip', dir: 'Read / Write / Extract', engine: CAPS.canDeflate ? 'Native Deflate-Raw + CRC32' : 'Store PKZIP + CRC32', ok: true },
+      { ext: 'JSON', cat: 'data', mime: 'application/json', dir: 'Read / Write', engine: 'Typed JSON Serializer', ok: true },
+      { ext: 'CSV / TSV', cat: 'data', mime: 'text/csv', dir: 'Read / Write', engine: 'RFC 4180 Delimited Parser', ok: true },
+      { ext: 'YAML', cat: 'data', mime: 'application/yaml', dir: 'Read / Write', engine: 'Structured YAML Engine', ok: true },
+      { ext: 'XML / HTML', cat: 'data', mime: 'application/xml', dir: 'Read / Write', engine: 'DOM XML & Table Emitter', ok: true },
+    ];
+  }
 
   let activeFormatCat = 'all';
 
   function renderFormatsTable() {
     const q = (el.formatSearch.value || '').trim().toLowerCase();
-    const rows = FORMAT_MATRIX.filter((f) => {
+    const rows = getFormatMatrix().filter((f) => {
       if (activeFormatCat !== 'all' && f.cat !== activeFormatCat) return false;
       if (q && !`${f.ext} ${f.cat} ${f.mime} ${f.engine}`.toLowerCase().includes(q)) return false;
       return true;
@@ -1986,6 +2045,7 @@ akami-cli sync ./captures/ \\
     el.btnLoadSamples.addEventListener('click', async () => {
       el.btnLoadSamples.disabled = true;
       try {
+        await ensureEngines();
         const [imgFile, audioFile, csvFile] = await Promise.all([
           E.generateSampleImage(),
           Promise.resolve(E.generateSampleAudio()),
@@ -2079,6 +2139,7 @@ akami-cli sync ./captures/ \\
     el.btnHashSelected.addEventListener('click', async () => {
       const item = getSelectedItem();
       if (!item) return;
+      await ensureEngines();
       el.checksumBox.hidden = false;
       el.hashSha256.textContent = 'Computing...';
       el.hashCrc32.textContent = 'Computing...';
@@ -2126,7 +2187,7 @@ akami-cli sync ./captures/ \\
   function init() {
     applyTheme(state.theme);
     applyLanguage(state.lang);
-    renderApiDocs();
+    el.footerHost.textContent = window.location.host || 'media.example.org';
     initEvents();
     updateStats();
     renderQueue();
@@ -2134,7 +2195,6 @@ akami-cli sync ./captures/ \\
 
     const codecSummary = [
       CAPS.canWebP ? 'WebP' : null,
-      CAPS.canAvif ? 'AVIF' : null,
       CAPS.canVp9 ? 'VP9' : null,
       CAPS.canDeflate ? 'Deflate' : null,
     ]

@@ -1261,8 +1261,8 @@ window.AkamiEngines = (() => {
   // Procedural Sample Media Generator (Instant Offline Testing)
   // ------------------------------------------------------------------------
   async function generateSampleImage() {
-    const w = 1600;
-    const h = 1000;
+    const w = 1280;
+    const h = 800;
     const c = document.createElement('canvas');
     c.width = w;
     c.height = h;
@@ -1322,16 +1322,16 @@ window.AkamiEngines = (() => {
     });
 
     ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
-    ctx.font = '600 22px system-ui, sans-serif';
-    ctx.fillText('AKAMI CONVERTER REFERENCE FRAME · 1600×1000 · sRGB 8-BIT', 540, h - 72);
+    ctx.font = '600 18px system-ui, sans-serif';
+    ctx.fillText('AKAMI CONVERTER REFERENCE · 1280×800 · sRGB', 540, h - 72);
 
     const blob = await new Promise((res) => c.toBlob(res, 'image/png'));
     return new File([blob], 'alpine_studio_reference.png', { type: 'image/png' });
   }
 
   function generateSampleAudio() {
-    const sampleRate = 48000;
-    const duration = 4.0;
+    const sampleRate = 44100;
+    const duration = 2.5;
     const length = Math.floor(sampleRate * duration);
     const offline = new OfflineAudioContext(2, length, sampleRate);
     const buf = offline.createBuffer(2, length, sampleRate);
@@ -1340,8 +1340,8 @@ window.AkamiEngines = (() => {
 
     // Warm Cmaj9 -> Fmaj7 stereo electric piano progression
     const chords = [
-      { start: 0.0, end: 2.0, freqs: [261.63, 329.63, 392.0, 493.88, 587.33] },
-      { start: 2.0, end: 4.0, freqs: [174.61, 261.63, 329.63, 440.0, 523.25] },
+      { start: 0.0, end: 1.25, freqs: [261.63, 329.63, 392.0, 493.88, 587.33] },
+      { start: 1.25, end: 2.5, freqs: [174.61, 261.63, 329.63, 440.0, 523.25] },
     ];
 
     for (const chord of chords) {
@@ -1375,7 +1375,7 @@ window.AkamiEngines = (() => {
     const codecs = ['webp', 'avif', 'vp9', 'opus', 'pcm_s24le', 'deflate'];
     const regions = ['eu-central-1', 'eu-west-2', 'us-east-1', 'ap-northeast-1'];
     const lines = ['job_id,region,codec,input_mb,output_mb,ratio_pct,duration_ms,status'];
-    for (let i = 1; i <= 80; i++) {
+    for (let i = 1; i <= 40; i++) {
       const codec = codecs[i % codecs.length];
       const region = regions[i % regions.length];
       const inputMb = (12.4 + ((i * 37) % 480) + (i % 7) * 0.35).toFixed(2);

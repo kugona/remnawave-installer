@@ -41,14 +41,21 @@ http {
     server_names_hash_bucket_size 64;
 
     sendfile on;
+    tcp_nopush on;
     keepalive_timeout 65;
     client_max_body_size 100m;
 
-    # Remnawave does not compress response bodies itself
+    open_file_cache max=64 inactive=300s;
+    open_file_cache_valid 60s;
+    open_file_cache_min_uses 1;
+    open_file_cache_errors on;
+
+    # Serve pre-compressed .gz static assets with zero runtime CPU; low level for dynamic APIs
     gzip on;
+    gzip_static on;
     gzip_vary on;
     gzip_proxied any;
-    gzip_comp_level 6;
+    gzip_comp_level 2;
     gzip_min_length 1024;
     gzip_types application/javascript application/json application/manifest+json application/xml application/wasm
         font/eot font/otf font/ttf image/svg+xml text/css text/javascript text/plain text/xml;
@@ -165,6 +172,12 @@ location = $REALITY_SPIDER_X {
     return 401;
 }
 
+location ~* \.(css|js|svg|webmanifest)$ {
+    expires 7d;
+    add_header Cache-Control "public, max-age=604800";
+    try_files \$uri =404;
+}
+
 location / {
     try_files \$uri \$uri/ =404;
 }
@@ -178,6 +191,12 @@ EOF
         cat >"$dir/snippets/selfsteal.conf" <<'EOF'
 root /var/www/site;
 index index.html;
+
+location ~* \.(css|js|svg|webmanifest)$ {
+    expires 7d;
+    add_header Cache-Control "public, max-age=604800";
+    try_files $uri =404;
+}
 
 location / {
     try_files $uri $uri/ =404;

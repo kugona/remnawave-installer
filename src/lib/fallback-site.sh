@@ -78,6 +78,10 @@ install_fallback_site() {
         for file in "${FALLBACK_SITE_FILES[@]}"; do
             mv -f "$tmp_dir/$file" "$target_dir/$file"
             chmod 644 "$target_dir/$file"
+            if command -v gzip >/dev/null 2>&1; then
+                gzip -9 -kf "$target_dir/$file" 2>/dev/null || true
+                [ -f "$target_dir/$file.gz" ] && chmod 644 "$target_dir/$file.gz"
+            fi
         done
         rm -rf "$tmp_dir"
         show_success "$(t fallback_site_installed) $target_dir"

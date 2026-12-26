@@ -265,9 +265,10 @@ http {
     server_names_hash_bucket_size 64;
 
     gzip on;
-    gzip_comp_level 4;
+    gzip_static on;
+    gzip_comp_level 2;
     gzip_min_length 1024;
-    gzip_types text/plain text/css application/javascript application/json image/svg+xml;
+    gzip_types text/plain text/css application/javascript application/json application/manifest+json image/svg+xml;
 
     include /etc/nginx/conf.d/*.conf;
 }
@@ -335,6 +336,12 @@ $(nginx_tls_listens "")
 
     root $SITE_ROOT;
     index index.html;
+
+    location ~* \.(css|js|svg|webmanifest)$ {
+        expires 7d;
+        add_header Cache-Control "public, max-age=604800";
+        try_files \$uri =404;
+    }
 
     location / {
         try_files \$uri \$uri/ =404;

@@ -89,9 +89,13 @@ download_site() {
     for f in "${SITE_FILES[@]}"; do
         mv -f "$tmp_dir/$f" "$SITE_DIR/$f"
         chmod 644 "$SITE_DIR/$f"
+        if command -v gzip >/dev/null 2>&1; then
+            gzip -9 -kf "$SITE_DIR/$f" 2>/dev/null || true
+            [ -f "$SITE_DIR/$f.gz" ] && chmod 644 "$SITE_DIR/$f.gz"
+        fi
     done
     rm -rf "$tmp_dir"
-    ok "Akami Converter fallback site installed to $SITE_DIR"
+    ok "Akami Converter fallback site installed (with pre-compressed .gz assets) to $SITE_DIR"
 }
 
 patch_angie_dir() {
@@ -100,9 +104,16 @@ patch_angie_dir() {
 
     info "Configuring Angie in $dir (Akami Converter + ssl_reject_handshake on)..."
 
-    # Ensure mime.types is loaded
+    # Ensure mime.types, gzip_static, low dynamic gzip level, and open_file_cache are enabled
     if ! grep -q 'mime\.types' "$dir/angie.conf"; then
         sed -i '/default_type application\/octet-stream;/i\    include /etc/angie/mime.types;' "$dir/angie.conf"
+    fi
+    if ! grep -q 'gzip_static on;' "$dir/angie.conf"; then
+        sed -i '/gzip on;/a\    gzip_static on;' "$dir/angie.conf"
+    fi
+    sed -i 's/gzip_comp_level [0-9]\+;/gzip_comp_level 2;/' "$dir/angie.conf"
+    if ! grep -q 'open_file_cache ' "$dir/angie.conf"; then
+        sed -i '/sendfile on;/a\    tcp_nopush on;\n    open_file_cache max=64 inactive=300s;\n    open_file_cache_valid 60s;\n    open_file_cache_min_uses 1;' "$dir/angie.conf"
     fi
 
     # Extract existing spiderX path from snippets/deny.conf if present
@@ -121,6 +132,12 @@ location = $spider_x {
     return 401;
 }
 
+location ~* \.(css|js|svg|webmanifest)$ {
+    expires 7d;
+    add_header Cache-Control "public, max-age=604800";
+    try_files \$uri =404;
+}
+
 location / {
     try_files \$uri \$uri/ =404;
 }
@@ -129,6 +146,12 @@ EOF
         cat >"$dir/snippets/selfsteal.conf" <<'EOF'
 root /var/www/site;
 index index.html;
+
+location ~* \.(css|js|svg|webmanifest)$ {
+    expires 7d;
+    add_header Cache-Control "public, max-age=604800";
+    try_files $uri =404;
+}
 
 location / {
     try_files $uri $uri/ =404;
@@ -205,30 +228,34 @@ if 'strict_sni_host' not in txt:
 spider_match = re.search(r'\(deny\)\s*\{[^}]*handle\s+(/\S+)\s*\{\s*respond\s+401', txt, re.S)
 spider_x = spider_match.group(1) if spider_match else ''
 
-if '(selfsteal)' not in txt:
-    if spider_x:
-        snippet = f"""
-(selfsteal) {{
-    encode zstd gzip
-
+if spider_x:
+    snippet = f"""(selfsteal) {{
     handle {spider_x} {{
         respond 401
     }}
     handle {{
+        @static path *.css *.js *.svg *.webmanifest
+        header @static Cache-Control "public, max-age=604800"
         root * /var/www/site
-        file_server
+        file_server {{
+            precompressed gzip
+        }}
     }}
-}}
-"""
-    else:
-        snippet = """
-(selfsteal) {
-    encode zstd gzip
+}}"""
+else:
+    snippet = """(selfsteal) {
+    @static path *.css *.js *.svg *.webmanifest
+    header @static Cache-Control "public, max-age=604800"
     root * /var/www/site
-    file_server
-}
-"""
-    txt = re.sub(r'(\(deny\)\s*\{.*?\n\})', r'\1\n' + snippet.strip(), txt, count=1, flags=re.S)
+    file_server {
+        precompressed gzip
+    }
+}"""
+
+if '(selfsteal)' in txt:
+    txt = re.sub(r'\(selfsteal\)\s*\{.*?\n\}', snippet, txt, count=1, flags=re.S)
+else:
+    txt = re.sub(r'(\(deny\)\s*\{.*?\n\})', r'\1\n\n' + snippet, txt, count=1, flags=re.S)
 
 def repl_block(m):
     header = m.group(1)
@@ -261,7 +288,14 @@ fi
 UPDATED=false
 for dir in "/opt/remnanode/selfsteal" "/opt/remnawave/angie" "/opt/remnawave/caddy"; do
     if [ -f "$dir/nginx.conf" ]; then
-        ok "Nginx in $dir already serves $SITE_DIR with ssl_reject_handshake on (no restart needed)"
+        if ! grep -q 'gzip_static on;' "$dir/nginx.conf"; then
+            sed -i '/gzip on;/a\    gzip_static on;' "$dir/nginx.conf"
+            sed -i 's/gzip_comp_level [0-9]\+;/gzip_comp_level 2;/' "$dir/nginx.conf"
+            if docker ps --format '{{.Names}}' 2>/dev/null | grep -q '^nginx-selfsteal$'; then
+                docker exec nginx-selfsteal nginx -t >/dev/null 2>&1 && docker exec nginx-selfsteal nginx -s reload >/dev/null 2>&1 || true
+            fi
+        fi
+        ok "Nginx in $dir serves $SITE_DIR with gzip_static on & ssl_reject_handshake on"
         UPDATED=true
     elif [ -f "$dir/angie.conf" ]; then
         patch_angie_dir "$dir" && UPDATED=true

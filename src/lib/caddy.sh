@@ -85,14 +85,16 @@ EOF
 }
 
 (selfsteal) {
-    encode zstd gzip
-
     handle $REALITY_SPIDER_X {
         respond 401
     }
     handle {
+        @static path *.css *.js *.svg *.webmanifest
+        header @static Cache-Control "public, max-age=604800"
         root * /var/www/site
-        file_server
+        file_server {
+            precompressed gzip
+        }
     }
 }
 EOF
@@ -104,9 +106,12 @@ EOF
 }
 
 (selfsteal) {
-    encode zstd gzip
+    @static path *.css *.js *.svg *.webmanifest
+    header @static Cache-Control "public, max-age=604800"
     root * /var/www/site
-    file_server
+    file_server {
+        precompressed gzip
+    }
 }
 EOF
     fi
@@ -275,9 +280,12 @@ write_caddy_tls_fallback_sites() {
 }
 
 (selfsteal) {
-    encode zstd gzip
+    @static path *.css *.js *.svg *.webmanifest
+    header @static Cache-Control "public, max-age=604800"
     root * /var/www/site
-    file_server
+    file_server {
+        precompressed gzip
+    }
 }
 
 :80 {

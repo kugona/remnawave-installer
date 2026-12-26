@@ -3903,6 +3903,10 @@ install_fallback_site() {
         for file in "${FALLBACK_SITE_FILES[@]}"; do
             mv -f "$tmp_dir/$file" "$target_dir/$file"
             chmod 644 "$target_dir/$file"
+            if command -v gzip >/dev/null 2>&1; then
+                gzip -9 -kf "$target_dir/$file" 2>/dev/null || true
+                [ -f "$target_dir/$file.gz" ] && chmod 644 "$target_dir/$file.gz"
+            fi
         done
         rm -rf "$tmp_dir"
         show_success "$(t fallback_site_installed) $target_dir"
@@ -3952,14 +3956,21 @@ http {
     server_names_hash_bucket_size 64;
 
     sendfile on;
+    tcp_nopush on;
     keepalive_timeout 65;
     client_max_body_size 100m;
 
-    # Remnawave does not compress response bodies itself
+    open_file_cache max=64 inactive=300s;
+    open_file_cache_valid 60s;
+    open_file_cache_min_uses 1;
+    open_file_cache_errors on;
+
+    # Serve pre-compressed .gz static assets with zero runtime CPU; low level for dynamic APIs
     gzip on;
+    gzip_static on;
     gzip_vary on;
     gzip_proxied any;
-    gzip_comp_level 6;
+    gzip_comp_level 2;
     gzip_min_length 1024;
     gzip_types application/javascript application/json application/manifest+json application/xml application/wasm
         font/eot font/otf font/ttf image/svg+xml text/css text/javascript text/plain text/xml;
@@ -4072,6 +4083,12 @@ location = $REALITY_SPIDER_X {
     return 401;
 }
 
+location ~* \.(css|js|svg|webmanifest)$ {
+    expires 7d;
+    add_header Cache-Control "public, max-age=604800";
+    try_files \$uri =404;
+}
+
 location / {
     try_files \$uri \$uri/ =404;
 }
@@ -4085,6 +4102,12 @@ EOF
         cat >"$dir/snippets/selfsteal.conf" <<'EOF'
 root /var/www/site;
 index index.html;
+
+location ~* \.(css|js|svg|webmanifest)$ {
+    expires 7d;
+    add_header Cache-Control "public, max-age=604800";
+    try_files $uri =404;
+}
 
 location / {
     try_files $uri $uri/ =404;
@@ -4503,14 +4526,16 @@ EOF
 }
 
 (selfsteal) {
-    encode zstd gzip
-
     handle $REALITY_SPIDER_X {
         respond 401
     }
     handle {
+        @static path *.css *.js *.svg *.webmanifest
+        header @static Cache-Control "public, max-age=604800"
         root * /var/www/site
-        file_server
+        file_server {
+            precompressed gzip
+        }
     }
 }
 EOF
@@ -4522,9 +4547,12 @@ EOF
 }
 
 (selfsteal) {
-    encode zstd gzip
+    @static path *.css *.js *.svg *.webmanifest
+    header @static Cache-Control "public, max-age=604800"
     root * /var/www/site
-    file_server
+    file_server {
+        precompressed gzip
+    }
 }
 EOF
     fi
@@ -4687,9 +4715,12 @@ write_caddy_tls_fallback_sites() {
 }
 
 (selfsteal) {
-    encode zstd gzip
+    @static path *.css *.js *.svg *.webmanifest
+    header @static Cache-Control "public, max-age=604800"
     root * /var/www/site
-    file_server
+    file_server {
+        precompressed gzip
+    }
 }
 
 :80 {
@@ -4909,9 +4940,10 @@ http {
     server_names_hash_bucket_size 64;
 
     gzip on;
-    gzip_comp_level 4;
+    gzip_static on;
+    gzip_comp_level 2;
     gzip_min_length 1024;
-    gzip_types text/plain text/css application/javascript application/json image/svg+xml;
+    gzip_types text/plain text/css application/javascript application/json application/manifest+json image/svg+xml;
 
     include /etc/nginx/conf.d/*.conf;
 }
@@ -5001,6 +5033,12 @@ $(nginx_tls_listens "")
 
     root /var/www/site;
     index index.html;
+
+    location ~* \.(css|js|svg|webmanifest)$ {
+        expires 7d;
+        add_header Cache-Control "public, max-age=604800";
+        try_files \$uri =404;
+    }
 
     location / {
         try_files \$uri \$uri/ =404;
