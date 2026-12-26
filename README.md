@@ -29,11 +29,11 @@ To also apply the optimized kernel `sysctl` profile:
 sudo bash -c "$(curl -fsSL https://raw.githubusercontent.com/kugona/remnawave-installer/main/fast_update_nginx.sh)" @ --sysctl
 ```
 
-## REALITY Fallback Site (Bitpress Media & File Converter)
+## REALITY Fallback Site (Akami Converter)
 
-New node and All-in-One installs (Angie, Caddy, and Nginx XHTTP Direct) automatically deploy **Bitpress** (`site/` -> `/var/www/site`), a functional Material Design 3 Expressive browser media & file converter (WebP/AVIF/BMP/ICO/PDF images, 24-bit WAV/AIFF/Opus audio, VP9 WebM/GIF89a video, Deflate ZIP archives, JSON/CSV/YAML/XML data, SHA-256 checksums, and chunked packaging) while preserving HTTP 401 on `spiderX`.
+New node and All-in-One installs (Angie, Caddy, and Nginx XHTTP Direct) automatically deploy **Akami Converter** (`site/` -> `/var/www/site`), a functional Material Design 3 Expressive browser media & file converter (WebP/AVIF/BMP/ICO/PDF images, 24-bit WAV/AIFF/Opus audio, VP9 WebM/GIF89a video, Deflate ZIP archives, JSON/CSV/YAML/XML data, SHA-256 checksums, and chunked packaging). All three web servers reject TLS handshakes without SNI (`ssl_reject_handshake on;` in Nginx/Angie; no `default_sni` + `strict_sni_host on` in Caddy) while preserving HTTP 401 on `spiderX`.
 
-To deploy or update the fallback site on an existing Angie, Caddy, or Nginx installation:
+To deploy or update the fallback site (and strict SNI rules) on an existing Angie, Caddy, or Nginx installation:
 
 ```bash
 sudo bash -c "$(curl -fsSL https://raw.githubusercontent.com/kugona/remnawave-installer/main/update_fallback_site.sh)"

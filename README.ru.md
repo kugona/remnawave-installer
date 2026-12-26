@@ -29,11 +29,11 @@ sudo bash -c "$(curl -fsSL https://raw.githubusercontent.com/kugona/remnawave-in
 sudo bash -c "$(curl -fsSL https://raw.githubusercontent.com/kugona/remnawave-installer/main/fast_update_nginx.sh)" @ --sysctl
 ```
 
-## Fallback-сайт для REALITY (Bitpress — конвертер файлов и медиа)
+## Fallback-сайт для REALITY (Akami Converter)
 
-При установке ноды или «Всё-в-одном» (Angie, Caddy и Nginx XHTTP Direct) автоматически разворачивается **Bitpress** (`site/` → `/var/www/site`) — рабочий веб-конвертер файлов и медиа в стиле Material Design 3 Expressive (WebP/AVIF/BMP/ICO/PDF, студийный 24-бит WAV/AIFF/Opus, WebM VP9/GIF89a, Deflate ZIP, JSON/CSV/YAML/XML, SHA-256 и нарезка на чанки) с сохранением HTTP 401 на `spiderX`.
+При установке ноды или «Всё-в-одном» (Angie, Caddy и Nginx XHTTP Direct) автоматически разворачивается **Akami Converter** (`site/` → `/var/www/site`) — рабочий веб-конвертер файлов и медиа в стиле Material Design 3 Expressive (WebP/AVIF/BMP/ICO/PDF, студийный 24-бит WAV/AIFF/Opus, WebM VP9/GIF89a, Deflate ZIP, JSON/CSV/YAML/XML, SHA-256 и нарезка на чанки). Все три веб-сервера отклоняют доступ без SNI (`ssl_reject_handshake on;` в Nginx/Angie; отсутствие `default_sni` + `strict_sni_host on` в Caddy) с сохранением HTTP 401 на `spiderX`.
 
-Установить или обновить fallback-сайт на уже работающем сервере (Angie, Caddy или Nginx):
+Установить или обновить fallback-сайт (и строгую проверку SNI) на уже работающем сервере (Angie, Caddy или Nginx):
 
 ```bash
 sudo bash -c "$(curl -fsSL https://raw.githubusercontent.com/kugona/remnawave-installer/main/update_fallback_site.sh)"

@@ -17,12 +17,11 @@
 #            to 127.0.0.1:$SELFSTEAL_PORT as plain HTTP
 
 # Global options.
-#   default_sni - domain whose certificate answers a ClientHello without SNI. REALITY
-#                 passes such handshakes to its target when serverNames does not
-#                 require one, so behind Xray it is the selfsteal domain.
+#   default_sni is intentionally omitted so Caddy rejects TLS ClientHello handshakes
+#   without SNI or with an unknown SNI (matching nginx/angie ssl_reject_handshake on).
+#   strict_sni_host on additionally requires the HTTP Host header to match TLS SNI.
 write_caddy_global_options() {
     local mode="$1"
-    local default_sni="$2"
 
     local protocols="h1 h2"
     # A client that negotiated h2 with Xray falls back as h2c
@@ -36,9 +35,6 @@ write_caddy_global_options() {
     if [ "$mode" = "xray" ]; then
         echo "    https_port $SELFSTEAL_PORT"
     fi
-    if [ -n "$default_sni" ]; then
-        echo "    default_sni $default_sni"
-    fi
     cat <<EOF
 
     # Certificates are validated over port 80 only, never through port 443
@@ -48,6 +44,7 @@ write_caddy_global_options() {
 
     servers {
         protocols $protocols
+        strict_sni_host on
     }
 }
 EOF
@@ -228,7 +225,7 @@ write_caddy_sites() {
     snippets=$(write_caddy_snippets "$auth_type") || return 1
 
     {
-        write_caddy_global_options "$mode" "$default_sni"
+        write_caddy_global_options "$mode"
         echo "$snippets"
         cat <<EOF
 
@@ -270,7 +267,7 @@ write_caddy_tls_fallback_sites() {
     # Caddy issues and renews certificates only for the sites it serves, so the site on
     # $CADDY_CERT_PORT keeps the certificate for Xray. It is reachable on loopback only.
     {
-        write_caddy_global_options "tls" "$domain"
+        write_caddy_global_options "tls"
         cat <<EOF
 
 (deny) {
@@ -296,9 +293,14 @@ https://$domain:$CADDY_CERT_PORT {
     import deny
 }
 
-http://:$SELFSTEAL_PORT {
+http://$domain:$SELFSTEAL_PORT {
     bind 127.0.0.1
     import selfsteal
+}
+
+http://:$SELFSTEAL_PORT {
+    bind 127.0.0.1
+    import deny
 }
 EOF
     } >"$caddyfile"
@@ -366,7 +368,7 @@ setup_caddy_all_in_one() {
     local dir="$REMNAWAVE_DIR/caddy"
 
     install_fallback_site "$FALLBACK_SITE_DIR" || true
-    write_caddy_sites "$dir" "xray" "$auth_type" "$SELF_STEAL_DOMAIN" \
+    write_caddy_sites "$dir" "xray" "$auth_type" "" \
         "$PANEL_DOMAIN:panel" \
         "$SUB_DOMAIN:subscription" \
         "$SELF_STEAL_DOMAIN:selfsteal" || return 1
@@ -381,7 +383,7 @@ setup_caddy_selfsteal() {
     if [ "$vless_mode" = "tls" ]; then
         write_caddy_tls_fallback_sites "$SELFSTEAL_DIR" "$SELF_STEAL_DOMAIN"
     else
-        write_caddy_sites "$SELFSTEAL_DIR" "xray" "" "$SELF_STEAL_DOMAIN" \
+        write_caddy_sites "$SELFSTEAL_DIR" "xray" "" "" \
             "$SELF_STEAL_DOMAIN:selfsteal"
     fi
     write_caddy_docker_compose "$SELFSTEAL_DIR" "xray" "caddy-selfsteal"

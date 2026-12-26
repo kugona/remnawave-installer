@@ -366,12 +366,9 @@ $(angie_http_listens "")
 }
 EOF
 
-        # Clients reach a direct install only by domain, so unknown names are rejected.
-        # Behind Xray the selfsteal site is the default instead: REALITY passes a
-        # ClientHello without SNI to its target when serverNames does not require one,
-        # and a rejected handshake there would stand out from a regular website.
-        if [ "$mode" = "direct" ]; then
-            cat <<EOF
+        # Reject TLS handshakes without SNI or with an unknown SNI in both direct and xray modes.
+        # Clients must present a configured server_name; direct IP / empty-SNI probes get no cert.
+        cat <<EOF
 
 server {
 $(angie_tls_listens "$mode" " default_server")
@@ -379,19 +376,13 @@ $(angie_tls_listens "$mode" " default_server")
     ssl_reject_handshake on;
 }
 EOF
-        fi
 
-        local listen_params
         for site in "$@"; do
             IFS=: read -r client domain snippet <<<"$site"
-            listen_params=""
-            if [ "$mode" = "xray" ] && [ "$client" = "selfsteal" ]; then
-                listen_params=" default_server"
-            fi
             cat <<EOF
 
 server {
-$(angie_tls_listens "$mode" "$listen_params")
+$(angie_tls_listens "$mode" "")
     http2 on;
     server_name $domain;
 
@@ -440,6 +431,14 @@ server {
     listen 127.0.0.1:$SELFSTEAL_PORT default_server;
     http2 on;
     server_name _;
+    include /etc/angie/snippets/errors.conf;
+    include /etc/angie/snippets/deny.conf;
+}
+
+server {
+    listen 127.0.0.1:$SELFSTEAL_PORT;
+    http2 on;
+    server_name $domain;
     include /etc/angie/snippets/errors.conf;
     include /etc/angie/snippets/selfsteal.conf;
 }

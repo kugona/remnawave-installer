@@ -1,11 +1,11 @@
 /* ==========================================================================
-   Bitpress — Application Controller (MD3 Expressive Media & File Studio)
+   Akami Converter — Application Controller (MD3 Expressive Media Studio)
    ========================================================================== */
 
 (() => {
   'use strict';
 
-  const E = window.BitpressEngines;
+  const E = window.AkamiEngines;
 
   // ------------------------------------------------------------------------
   // Internationalization (EN / RU)
@@ -62,7 +62,7 @@
       presets_desc: 'Apply standardized output targets across your active queue in one click. Profiles match common web delivery, studio mastering, archival, and dataset distribution specs.',
       formats_badge: 'Codec & Container Support',
       formats_title: 'Supported Formats & Runtime Capabilities',
-      formats_desc: 'Live feature probe of your browser native encoders alongside Bitpress built-in binary writers (BMP, ICO, PDF 1.4, PCM/Float WAV, AIFF, GIF89a, Deflate ZIP).',
+      formats_desc: 'Live feature probe of your browser native encoders alongside Akami Converter built-in binary writers (BMP, ICO, PDF 1.4, PCM/Float WAV, AIFF, GIF89a, Deflate ZIP).',
       th_format: 'Format',
       th_category: 'Category',
       th_mime: 'MIME Type',
@@ -74,7 +74,7 @@
       api_desc: 'Designed for multi-gigabyte asset pipelines over HTTP/2. Use chunked uploads, deterministic SHA-256 manifests, and streaming downloads for automated CI/CD or studio render farms.',
       api_card1_title: 'Chunked Multipart Job Submission',
       api_card1_sub: 'Stream large raw captures (4K ProRes, 24-bit WAV stems, multi-GB archives) using HTTP/2 multiplexed chunks.',
-      api_card2_title: 'Bitpress CLI Batch Runner',
+      api_card2_title: 'Akami CLI Batch Runner',
       api_card2_sub: 'Recursive directory transcoding with concurrent workers, content-addressed cache, and checksum verification.',
       api_card3_title: 'Chunk Manifest Specification',
       api_card3_sub: 'Generated automatically by the Workspace Chunk Splitter for resumable multi-part transfers and integrity validation.',
@@ -87,7 +87,7 @@
       spec_privacy: 'Privacy Model',
       spec_privacy_val: 'Workspace runs 100% locally in-memory',
       footer_note: 'Local WebCodecs, WebAudio & Deflate Media Studio',
-      drag_overlay_title: 'Release to add files to Bitpress',
+      drag_overlay_title: 'Release to add files to Akami Converter',
       drag_overlay_sub: 'Images, audio, video, ZIP archives & structured data',
       apply_preset: 'Apply preset',
       copied: 'Copied to clipboard',
@@ -162,7 +162,7 @@
       presets_desc: 'Применяйте выверенные профили ко всей очереди одним кликом — для веб-доставки, студийного мастеринга, архивации и обмена датасетами.',
       formats_badge: 'Кодеки и контейнеры',
       formats_title: 'Поддерживаемые форматы и возможности браузера',
-      formats_desc: 'Автоматическая проверка нативных кодеков вашего браузера и встроенных бинарных кодировщиков Bitpress (BMP, ICO, PDF 1.4, WAV, AIFF, GIF89a, Deflate ZIP).',
+      formats_desc: 'Автоматическая проверка нативных кодеков вашего браузера и встроенных бинарных кодировщиков Akami Converter (BMP, ICO, PDF 1.4, WAV, AIFF, GIF89a, Deflate ZIP).',
       th_format: 'Формат',
       th_category: 'Категория',
       th_mime: 'MIME-тип',
@@ -174,7 +174,7 @@
       api_desc: 'Спроектировано для многогигабайтных медиа-пайплайнов поверх HTTP/2: чанкованная загрузка, детерминированные SHA-256 манифесты и потоковая выгрузка.',
       api_card1_title: 'Чанкованная отправка задач по HTTP/2',
       api_card1_sub: 'Потоковая загрузка крупных исходников (4K ProRes, 24-бит WAV-стемы, многогигабайтные архивы).',
-      api_card2_title: 'Пакетный раннер Bitpress CLI',
+      api_card2_title: 'Пакетный раннер Akami CLI',
       api_card2_sub: 'Рекурсивное транскодирование каталогов с пулом воркеров и проверкой контрольных сумм.',
       api_card3_title: 'Спецификация манифеста чанков',
       api_card3_sub: 'Генерируется инструментом нарезки для возобновляемой передачи и проверки целостности.',
@@ -187,7 +187,7 @@
       spec_privacy: 'Приватность',
       spec_privacy_val: 'Студия работает 100% локально в памяти',
       footer_note: 'Локальная студия WebCodecs, WebAudio и Deflate',
-      drag_overlay_title: 'Отпустите файлы для добавления в Bitpress',
+      drag_overlay_title: 'Отпустите файлы для добавления в Akami Converter',
       drag_overlay_sub: 'Изображения, аудио, видео, ZIP-архивы и структурированные данные',
       apply_preset: 'Применить профиль',
       copied: 'Скопировано в буфер обмена',
@@ -239,9 +239,9 @@
   // State
   // ------------------------------------------------------------------------
   const state = {
-    lang: localStorage.getItem('bitpress_lang') || 'en',
+    lang: localStorage.getItem('akami_lang') || 'en',
     theme:
-      localStorage.getItem('bitpress_theme') ||
+      localStorage.getItem('akami_theme') ||
       (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'),
     activeView: 'workspace',
     activeFilter: 'all',
@@ -497,7 +497,7 @@
   function applyTheme(theme) {
     state.theme = theme;
     document.documentElement.setAttribute('data-theme', theme);
-    localStorage.setItem('bitpress_theme', theme);
+    localStorage.setItem('akami_theme', theme);
     el.themeIcon.textContent = theme === 'dark' ? 'light_mode' : 'dark_mode';
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) metaTheme.setAttribute('content', theme === 'dark' ? '#111318' : '#0B57D0');
@@ -505,7 +505,7 @@
 
   function applyLanguage(lang) {
     state.lang = lang;
-    localStorage.setItem('bitpress_lang', lang);
+    localStorage.setItem('akami_lang', lang);
     document.documentElement.lang = lang;
     el.langLabel.textContent = lang.toUpperCase();
     document.querySelectorAll('[data-i18n]').forEach((node) => {
@@ -1640,7 +1640,7 @@
       done.map((it) => ({ name: it.outputName, data: it.outputBlob })),
       { compress: true }
     );
-    triggerDownload(zipBlob, `bitpress_outputs_${Date.now()}.zip`);
+    triggerDownload(zipBlob, `akami_outputs_${Date.now()}.zip`);
     showSnackbar(`Exported ${done.length} outputs to ZIP (${formatBytes(zipBlob.size)})`);
   }
 
@@ -1650,7 +1650,7 @@
       state.items.map((it) => ({ name: it.name, data: it.file })),
       { compress: true }
     );
-    triggerDownload(zipBlob, `bitpress_archive_${Date.now()}.zip`);
+    triggerDownload(zipBlob, `akami_archive_${Date.now()}.zip`);
     showSnackbar(`Archived ${state.items.length} files (${formatBytes(zipBlob.size)})`);
   }
 
@@ -1678,7 +1678,7 @@
       });
     }
     const pdfBlob = E.encodeImagesToPDF(jpegPages);
-    triggerDownload(pdfBlob, `bitpress_bundle_${images.length}p.pdf`);
+    triggerDownload(pdfBlob, `akami_bundle_${images.length}p.pdf`);
     showSnackbar(`Created ${images.length}-page PDF (${formatBytes(pdfBlob.size)})`);
   }
 
@@ -1840,17 +1840,17 @@
     { ext: 'AVIF', cat: 'image', mime: 'image/avif', dir: 'Read / Write', engine: 'Browser AV1 Image', ok: CAPS.canAvif },
     { ext: 'PNG', cat: 'image', mime: 'image/png', dir: 'Read / Write', engine: 'Lossless Deflate PNG', ok: true },
     { ext: 'JPEG', cat: 'image', mime: 'image/jpeg', dir: 'Read / Write', engine: 'Baseline DCT JPEG', ok: true },
-    { ext: 'BMP', cat: 'image', mime: 'image/bmp', dir: 'Read / Write', engine: 'Bitpress 24-bit Writer', ok: true },
-    { ext: 'ICO', cat: 'image', mime: 'image/x-icon', dir: 'Write (Multi-res)', engine: 'Bitpress 16–128px PNG ICO', ok: true },
-    { ext: 'PDF', cat: 'image', mime: 'application/pdf', dir: 'Write (Multi-page)', engine: 'Bitpress PDF 1.4 Writer', ok: true },
+    { ext: 'BMP', cat: 'image', mime: 'image/bmp', dir: 'Read / Write', engine: 'Akami 24-bit Writer', ok: true },
+    { ext: 'ICO', cat: 'image', mime: 'image/x-icon', dir: 'Write (Multi-res)', engine: 'Akami 16–128px PNG ICO', ok: true },
+    { ext: 'PDF', cat: 'image', mime: 'application/pdf', dir: 'Write (Multi-page)', engine: 'Akami PDF 1.4 Writer', ok: true },
     { ext: 'SVG', cat: 'image', mime: 'image/svg+xml', dir: 'Read → Raster', engine: 'Browser SVG Rasterizer', ok: true },
     { ext: 'WAV', cat: 'audio', mime: 'audio/wav', dir: 'Read / Write', engine: 'PCM 16/24-bit + 32f Writer', ok: true },
-    { ext: 'AIFF', cat: 'audio', mime: 'audio/aiff', dir: 'Write', engine: 'Bitpress Big-Endian AIFF', ok: true },
+    { ext: 'AIFF', cat: 'audio', mime: 'audio/aiff', dir: 'Write', engine: 'Akami Big-Endian AIFF', ok: true },
     { ext: 'OPUS', cat: 'audio', mime: 'audio/webm;codecs=opus', dir: 'Read / Write', engine: 'WebAudio + MediaRecorder', ok: CAPS.canOpus },
     { ext: 'MP3 / FLAC', cat: 'audio', mime: 'audio/mpeg, audio/flac', dir: 'Read → PCM/Opus', engine: 'WebAudio AudioContext', ok: true },
     { ext: 'WEBM', cat: 'video', mime: 'video/webm', dir: 'Read / Write', engine: 'VP9 / VP8 Stream Encoder', ok: CAPS.canVp9 || CAPS.canVp8 },
     { ext: 'MP4', cat: 'video', mime: 'video/mp4', dir: CAPS.canMp4Rec ? 'Read / Write' : 'Read → WebM/GIF', engine: 'HTML5 Media Pipeline', ok: true },
-    { ext: 'GIF', cat: 'video', mime: 'image/gif', dir: 'Read / Write', engine: 'Bitpress GIF89a LZW Writer', ok: true },
+    { ext: 'GIF', cat: 'video', mime: 'image/gif', dir: 'Read / Write', engine: 'Akami GIF89a LZW Writer', ok: true },
     { ext: 'ZIP', cat: 'archive', mime: 'application/zip', dir: 'Read / Write / Extract', engine: CAPS.canDeflate ? 'Native Deflate-Raw + CRC32' : 'Store PKZIP + CRC32', ok: true },
     { ext: 'JSON', cat: 'data', mime: 'application/json', dir: 'Read / Write', engine: 'Typed JSON Serializer', ok: true },
     { ext: 'CSV / TSV', cat: 'data', mime: 'text/csv', dir: 'Read / Write', engine: 'RFC 4180 Delimited Parser', ok: true },
@@ -1906,7 +1906,7 @@ FILE="render_master_4k.mov"
 SHA=$(sha256sum "$FILE" | awk '{print $1}')
 
 curl --http2 -X POST "${origin}/api/v2/jobs/transcode" \\
-  -H "Authorization: Bearer $BITPRESS_TOKEN" \\
+  -H "Authorization: Bearer $AKAMI_TOKEN" \\
   -H "X-Content-SHA256: $SHA" \\
   -F "preset=vp9-1080p-hq" \\
   -F "audio_pcm=24bit-48khz" \\
@@ -1915,7 +1915,7 @@ curl --http2 -X POST "${origin}/api/v2/jobs/transcode" \\
 
     $('codeCliExample').textContent =
 `# Batch-convert an entire RAW/PNG studio shoot to lossless WebP & archive
-bitpress-cli sync ./captures/ \\
+akami-cli sync ./captures/ \\
   --endpoint "${origin}" \\
   --format webp --quality 86 --max-dim 3840 \\
   --workers 8 --chunk-size 64M \\
@@ -1924,7 +1924,7 @@ bitpress-cli sync ./captures/ \\
 
     $('codeManifestExample').textContent = JSON.stringify(
       {
-        schema: 'bitpress.chunk.v1',
+        schema: 'akami.chunk.v1',
         source: {
           name: 'studio_raw_capture_04.mov',
           size: 4294967296,

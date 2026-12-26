@@ -32,11 +32,11 @@ write_minimal_fallback_index() {
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Bitpress — Media &amp; File Converter</title>
+    <title>Akami Converter — Media &amp; File Studio</title>
 </head>
 <body>
     <main>
-        <h1>Bitpress Media Engine</h1>
+        <h1>Akami Converter</h1>
         <p>Service online.</p>
     </main>
 </body>
@@ -45,7 +45,7 @@ EOF
     chmod 644 "$dir/index.html"
 }
 
-# Install the Bitpress static fallback site from the repository into target_dir.
+# Install the Akami Converter static fallback site from the repository into target_dir.
 # Usage: install_fallback_site [target_dir] [force=false]
 install_fallback_site() {
     local target_dir="${1:-$FALLBACK_SITE_DIR}"

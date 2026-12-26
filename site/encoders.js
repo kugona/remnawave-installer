@@ -1,9 +1,9 @@
 /* ==========================================================================
-   Bitpress — Native Browser Binary Encoders, Decoders & Data Engines
+   Akami Converter — Native Browser Binary Encoders, Decoders & Data Engines
    Zero external dependencies. Pure Web APIs + binary format writers.
    ========================================================================== */
 
-window.BitpressEngines = (() => {
+window.AkamiEngines = (() => {
   'use strict';
 
   const textEncoder = new TextEncoder();
@@ -1233,7 +1233,7 @@ window.BitpressEngines = (() => {
     }
 
     const manifest = {
-      schema: 'bitpress.chunk.v1',
+      schema: 'akami.chunk.v1',
       createdAt: new Date().toISOString(),
       source: {
         name: file.name,
@@ -1323,7 +1323,7 @@ window.BitpressEngines = (() => {
 
     ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
     ctx.font = '600 22px system-ui, sans-serif';
-    ctx.fillText('BITPRESS REFERENCE FRAME · 1600×1000 · sRGB 8-BIT', 540, h - 72);
+    ctx.fillText('AKAMI CONVERTER REFERENCE FRAME · 1600×1000 · sRGB 8-BIT', 540, h - 72);
 
     const blob = await new Promise((res) => c.toBlob(res, 'image/png'));
     return new File([blob], 'alpine_studio_reference.png', { type: 'image/png' });
@@ -1383,7 +1383,7 @@ window.BitpressEngines = (() => {
       const outputMb = (Number(inputMb) * factor).toFixed(2);
       const ratio = (((Number(outputMb) - Number(inputMb)) / Number(inputMb)) * 100).toFixed(1);
       const dur = 420 + ((i * 97) % 6400);
-      lines.push(`bp-${String(1000 + i)},${region},${codec},${inputMb},${outputMb},${ratio},${dur},completed`);
+      lines.push(`ak-${String(1000 + i)},${region},${codec},${inputMb},${outputMb},${ratio},${dur},completed`);
     }
     const blob = new Blob([lines.join('\n') + '\n'], { type: 'text/csv' });
     return new File([blob], 'transcode_pipeline_metrics.csv', { type: 'text/csv' });

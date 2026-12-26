@@ -1,6 +1,6 @@
 {
-  "name": "Bitpress Media & File Converter",
-  "short_name": "Bitpress",
+  "name": "Akami Converter",
+  "short_name": "Akami",
   "description": "High-throughput browser media transcoder, image optimizer, audio processor, archive packager and data converter.",
   "start_url": "/",
   "display": "standalone",

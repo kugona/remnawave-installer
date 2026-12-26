@@ -560,7 +560,7 @@ TRANSLATIONS_EN[selfsteal_directory_info]="• Directory:"
 
 TRANSLATIONS_EN[web_server_title]="Select the web server:"
 TRANSLATIONS_EN[web_server_angie_desc]="Built-in ACME, error pages look like stock nginx"
-TRANSLATIONS_EN[web_server_caddy_desc]="Automatic HTTPS, default_sni points to the selfsteal domain"
+TRANSLATIONS_EN[web_server_caddy_desc]="Automatic HTTPS, rejects TLS handshakes without SNI (no default_sni + strict_sni_host on)"
 TRANSLATIONS_EN[caddy_hash_password_failed]="Failed to hash the Basic Auth password with Caddy"
 
 TRANSLATIONS_EN[node_vless_mode_title]="Set up the web server for which VLESS transport?"
@@ -568,12 +568,12 @@ TRANSLATIONS_EN[node_vless_mode_reality]="REALITY"
 TRANSLATIONS_EN[node_vless_mode_reality_desc]="VLESS + REALITY on port 443 targeting 127.0.0.1:9443 (self-steal with domain or domainless Traefik)"
 TRANSLATIONS_EN[node_reality_mode_title]="Select REALITY installation mode:"
 TRANSLATIONS_EN[node_reality_mode_selfsteal]="Self-steal with domain (Angie / Caddy)"
-TRANSLATIONS_EN[node_reality_mode_selfsteal_desc]="Standard self-steal with Let's Encrypt certificate on 127.0.0.1:9443; supports ClientHello without SNI (serverNames: [\"\"])"
+TRANSLATIONS_EN[node_reality_mode_selfsteal_desc]="Standard self-steal with Let's Encrypt certificate on 127.0.0.1:9443; rejects TLS handshakes without SNI (strict domain SNI only)"
 TRANSLATIONS_EN[node_reality_mode_traefik]="Without domain — Traefik (TRAEFIK DEFAULT CERT)"
 TRANSLATIONS_EN[node_reality_mode_traefik_desc]="No domain required. Traefik serves TLS 1.3 + HTTP/2 on 127.0.0.1:9443 with TRAEFIK DEFAULT CERT; works by server IP with empty or random IP SNI"
-TRANSLATIONS_EN[node_reality_profile_title]="Inbound for the panel's config profile (VLESS REALITY self-steal, no-SNI ready):"
-TRANSLATIONS_EN[node_reality_profile_hint]="Web server answers without SNI (default_server / default_sni) and returns HTTP 401 on spiderX. Use serverNames: [\"\"] or [\"\", \"domain\"]."
-TRANSLATIONS_EN[node_reality_profile_host]="In the panel host, set port 443, security REALITY, flow xtls-rprx-vision, and SNI empty (\"\") or:"
+TRANSLATIONS_EN[node_reality_profile_title]="Inbound for the panel's config profile (VLESS REALITY self-steal, strict SNI):"
+TRANSLATIONS_EN[node_reality_profile_hint]="Web server rejects TLS handshakes without SNI (ssl_reject_handshake on / Caddy strict_sni_host on), serves Akami Converter on /, and returns HTTP 401 on spiderX."
+TRANSLATIONS_EN[node_reality_profile_host]="In the panel host, set port 443, security REALITY, flow xtls-rprx-vision, and SNI:"
 TRANSLATIONS_EN[node_reality_profile_spiderx]="SpiderX path:"
 TRANSLATIONS_EN[node_reality_traefik_profile_title]="Inbound for the panel's config profile (VLESS REALITY + Traefik, no domain):"
 TRANSLATIONS_EN[node_reality_traefik_profile_hint]="Traefik serves TRAEFIK DEFAULT CERT on 127.0.0.1:9443 (HTTP 401 on spiderX, 404 elsewhere). Standard Inbound with dest \"9443\" and serverNames: [\"\"] works as-is (minClientVer \"0.0.0\" recommended)."
@@ -610,7 +610,7 @@ TRANSLATIONS_EN[nginx_config_test_failed]="Nginx configuration test failed"
 TRANSLATIONS_EN[nginx_certbot_retry_hint]="Check DNS records and port 80, then issue the certificate and enable HTTPS config:"
 TRANSLATIONS_EN[nginx_certbot_retry_prompt]="Certificate issuance failed. Retry issuing the Let's Encrypt certificate now?"
 TRANSLATIONS_EN[nginx_site_directory_info]="• Decoy site directory:"
-TRANSLATIONS_EN[fallback_site_installing]="Downloading Bitpress fallback site into /var/www/site..."
+TRANSLATIONS_EN[fallback_site_installing]="Downloading Akami Converter fallback site into /var/www/site..."
 TRANSLATIONS_EN[fallback_site_installed]="Fallback site installed:"
 TRANSLATIONS_EN[fallback_site_kept]="Existing custom fallback site kept in:"
 TRANSLATIONS_EN[fallback_site_download_failed]="Failed to download fallback site assets from GitHub; kept minimal fallback page"
@@ -1122,7 +1122,7 @@ TRANSLATIONS_RU[selfsteal_directory_info]="• Директория:"
 
 TRANSLATIONS_RU[web_server_title]="Выберите веб-сервер:"
 TRANSLATIONS_RU[web_server_angie_desc]="Встроенный ACME, страницы ошибок как у стокового nginx"
-TRANSLATIONS_RU[web_server_caddy_desc]="Автоматический HTTPS, default_sni указывает на selfsteal-домен"
+TRANSLATIONS_RU[web_server_caddy_desc]="Автоматический HTTPS, отклоняет TLS-рукопожатия без SNI (без default_sni + strict_sni_host on)"
 TRANSLATIONS_RU[caddy_hash_password_failed]="Не удалось получить хеш пароля Basic Auth через Caddy"
 
 TRANSLATIONS_RU[node_vless_mode_title]="Для какого VLESS настроить веб-сервер?"
@@ -1130,12 +1130,12 @@ TRANSLATIONS_RU[node_vless_mode_reality]="REALITY"
 TRANSLATIONS_RU[node_vless_mode_reality_desc]="VLESS + REALITY на порту 443 с target 127.0.0.1:9443 (штатный self-steal с доменом или Traefik без домена)"
 TRANSLATIONS_RU[node_reality_mode_title]="Выберите вариант установки REALITY:"
 TRANSLATIONS_RU[node_reality_mode_selfsteal]="Штатный self-steal с доменом (Angie / Caddy)"
-TRANSLATIONS_RU[node_reality_mode_selfsteal_desc]="Поднятие self-steal с сертификатом Let's Encrypt на 127.0.0.1:9443 и поддержкой ClientHello без SNI (serverNames: [\"\"])"
+TRANSLATIONS_RU[node_reality_mode_selfsteal_desc]="Поднятие self-steal с сертификатом Let's Encrypt на 127.0.0.1:9443; отклоняет TLS без SNI (доступ только по точному домену)"
 TRANSLATIONS_RU[node_reality_mode_traefik]="Без ввода домена — Traefik (TRAEFIK DEFAULT CERT)"
 TRANSLATIONS_RU[node_reality_mode_traefik_desc]="Домен не требуется. Traefik отдаёт TLS 1.3 + HTTP/2 на 127.0.0.1:9443 с сертификатом TRAEFIK DEFAULT CERT; подключение по IP с пустым или случайным IP в SNI"
-TRANSLATIONS_RU[node_reality_profile_title]="Inbound для профиля конфигурации в панели (VLESS REALITY self-steal, поддержка без SNI):"
-TRANSLATIONS_RU[node_reality_profile_hint]="Веб-сервер отвечает на ClientHello без SNI (default_server / default_sni) и отдаёт HTTP 401 на путь spiderX. Используйте serverNames: [\"\"] или [\"\", \"домен\"]."
-TRANSLATIONS_RU[node_reality_profile_host]="В хосте панели укажите порт 443, security REALITY, flow xtls-rprx-vision и SNI пустым (\"\") или:"
+TRANSLATIONS_RU[node_reality_profile_title]="Inbound для профиля конфигурации в панели (VLESS REALITY self-steal, строгий SNI):"
+TRANSLATIONS_RU[node_reality_profile_hint]="Веб-сервер отклоняет TLS без SNI (ssl_reject_handshake on / Caddy strict_sni_host on), отдаёт Akami Converter на / и HTTP 401 на путь spiderX."
+TRANSLATIONS_RU[node_reality_profile_host]="В хосте панели укажите порт 443, security REALITY, flow xtls-rprx-vision и SNI:"
 TRANSLATIONS_RU[node_reality_profile_spiderx]="Путь spiderX:"
 TRANSLATIONS_RU[node_reality_traefik_profile_title]="Inbound для профиля конфигурации в панели (VLESS REALITY + Traefik без домена):"
 TRANSLATIONS_RU[node_reality_traefik_profile_hint]="Traefik отдаёт TRAEFIK DEFAULT CERT на 127.0.0.1:9443 (HTTP 401 на spiderX, 404 на остальные пути). Стандартный Inbound с dest \"9443\" и serverNames: [\"\"] подходит без доп. изменений (рекомендуется minClientVer \"0.0.0\")."
@@ -1172,7 +1172,7 @@ TRANSLATIONS_RU[nginx_config_test_failed]="Проверка конфигурац
 TRANSLATIONS_RU[nginx_certbot_retry_hint]="Проверьте DNS-записи и доступность порта 80, затем выпустите сертификат и включите HTTPS-конфиг:"
 TRANSLATIONS_RU[nginx_certbot_retry_prompt]="Не удалось выпустить сертификат. Повторить попытку получения сертификата Let's Encrypt сейчас?"
 TRANSLATIONS_RU[nginx_site_directory_info]="• Директория сайта-заглушки:"
-TRANSLATIONS_RU[fallback_site_installing]="Загрузка fallback-сайта Bitpress в /var/www/site..."
+TRANSLATIONS_RU[fallback_site_installing]="Загрузка fallback-сайта Akami Converter в /var/www/site..."
 TRANSLATIONS_RU[fallback_site_installed]="Fallback-сайт установлен:"
 TRANSLATIONS_RU[fallback_site_kept]="Существующий пользовательский сайт сохранён в:"
 TRANSLATIONS_RU[fallback_site_download_failed]="Не удалось загрузить файлы fallback-сайта с GitHub; оставлена минимальная заглушка"
@@ -3859,11 +3859,11 @@ write_minimal_fallback_index() {
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Bitpress — Media &amp; File Converter</title>
+    <title>Akami Converter — Media &amp; File Studio</title>
 </head>
 <body>
     <main>
-        <h1>Bitpress Media Engine</h1>
+        <h1>Akami Converter</h1>
         <p>Service online.</p>
     </main>
 </body>
@@ -4258,12 +4258,9 @@ $(angie_http_listens "")
 }
 EOF
 
-        # Clients reach a direct install only by domain, so unknown names are rejected.
-        # Behind Xray the selfsteal site is the default instead: REALITY passes a
-        # ClientHello without SNI to its target when serverNames does not require one,
-        # and a rejected handshake there would stand out from a regular website.
-        if [ "$mode" = "direct" ]; then
-            cat <<EOF
+        # Reject TLS handshakes without SNI or with an unknown SNI in both direct and xray modes.
+        # Clients must present a configured server_name; direct IP / empty-SNI probes get no cert.
+        cat <<EOF
 
 server {
 $(angie_tls_listens "$mode" " default_server")
@@ -4271,19 +4268,13 @@ $(angie_tls_listens "$mode" " default_server")
     ssl_reject_handshake on;
 }
 EOF
-        fi
 
-        local listen_params
         for site in "$@"; do
             IFS=: read -r client domain snippet <<<"$site"
-            listen_params=""
-            if [ "$mode" = "xray" ] && [ "$client" = "selfsteal" ]; then
-                listen_params=" default_server"
-            fi
             cat <<EOF
 
 server {
-$(angie_tls_listens "$mode" "$listen_params")
+$(angie_tls_listens "$mode" "")
     http2 on;
     server_name $domain;
 
@@ -4328,6 +4319,14 @@ server {
     listen 127.0.0.1:$SELFSTEAL_PORT default_server;
     http2 on;
     server_name _;
+    include /etc/angie/snippets/errors.conf;
+    include /etc/angie/snippets/deny.conf;
+}
+
+server {
+    listen 127.0.0.1:$SELFSTEAL_PORT;
+    http2 on;
+    server_name $domain;
     include /etc/angie/snippets/errors.conf;
     include /etc/angie/snippets/selfsteal.conf;
 }
@@ -4447,7 +4446,6 @@ wait_for_angie_certificates() {
 
 write_caddy_global_options() {
     local mode="$1"
-    local default_sni="$2"
 
     local protocols="h1 h2"
     # A client that negotiated h2 with Xray falls back as h2c
@@ -4461,9 +4459,6 @@ write_caddy_global_options() {
     if [ "$mode" = "xray" ]; then
         echo "    https_port $SELFSTEAL_PORT"
     fi
-    if [ -n "$default_sni" ]; then
-        echo "    default_sni $default_sni"
-    fi
     cat <<EOF
 
     # Certificates are validated over port 80 only, never through port 443
@@ -4473,6 +4468,7 @@ write_caddy_global_options() {
 
     servers {
         protocols $protocols
+        strict_sni_host on
     }
 }
 EOF
@@ -4643,7 +4639,7 @@ write_caddy_sites() {
     snippets=$(write_caddy_snippets "$auth_type") || return 1
 
     {
-        write_caddy_global_options "$mode" "$default_sni"
+        write_caddy_global_options "$mode"
         echo "$snippets"
         cat <<EOF
 
@@ -4683,7 +4679,7 @@ write_caddy_tls_fallback_sites() {
     # Caddy issues and renews certificates only for the sites it serves, so the site on
     # $CADDY_CERT_PORT keeps the certificate for Xray. It is reachable on loopback only.
     {
-        write_caddy_global_options "tls" "$domain"
+        write_caddy_global_options "tls"
         cat <<EOF
 
 (deny) {
@@ -4709,9 +4705,14 @@ https://$domain:$CADDY_CERT_PORT {
     import deny
 }
 
-http://:$SELFSTEAL_PORT {
+http://$domain:$SELFSTEAL_PORT {
     bind 127.0.0.1
     import selfsteal
+}
+
+http://:$SELFSTEAL_PORT {
+    bind 127.0.0.1
+    import deny
 }
 EOF
     } >"$caddyfile"
@@ -4776,7 +4777,7 @@ setup_caddy_all_in_one() {
     local dir="$REMNAWAVE_DIR/caddy"
 
     install_fallback_site "$FALLBACK_SITE_DIR" || true
-    write_caddy_sites "$dir" "xray" "$auth_type" "$SELF_STEAL_DOMAIN" \
+    write_caddy_sites "$dir" "xray" "$auth_type" "" \
         "$PANEL_DOMAIN:panel" \
         "$SUB_DOMAIN:subscription" \
         "$SELF_STEAL_DOMAIN:selfsteal" || return 1
@@ -4790,7 +4791,7 @@ setup_caddy_selfsteal() {
     if [ "$vless_mode" = "tls" ]; then
         write_caddy_tls_fallback_sites "$SELFSTEAL_DIR" "$SELF_STEAL_DOMAIN"
     else
-        write_caddy_sites "$SELFSTEAL_DIR" "xray" "" "$SELF_STEAL_DOMAIN" \
+        write_caddy_sites "$SELFSTEAL_DIR" "xray" "" "" \
             "$SELF_STEAL_DOMAIN:selfsteal"
     fi
     write_caddy_docker_compose "$SELFSTEAL_DIR" "xray" "caddy-selfsteal"
@@ -8099,7 +8100,6 @@ show_node_reality_inbound() {
       ],
       "privateKey": "$private_key",
       "serverNames": [
-        "",
         "$SELF_STEAL_DOMAIN"
       ]
     }

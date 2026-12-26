@@ -304,7 +304,6 @@ show_node_reality_inbound() {
       ],
       "privateKey": "$private_key",
       "serverNames": [
-        "",
         "$SELF_STEAL_DOMAIN"
       ]
     }
